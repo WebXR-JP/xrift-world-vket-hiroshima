@@ -2,10 +2,23 @@
  * ブースの仮の絵のアトラス。セル 1 つが出展者 1 人分（左右の翼・つなぎ目・中央・看板）
  * 区画の位置はゲーム側と同じ定数（src/components/Booths/constants.ts）を使う
  */
-import { ATLAS, ATLAS_REGIONS, ATLAS_VARIANTS } from '../../src/components/Booths/constants.ts'
-import { EXHIBITOR_COUNT, type Image, blitCircle, blitContain, ensurePlaceholderExhibitors, iconPath, posterPath, readImage } from './exhibitors.ts'
-import { type Frame, NAVY, PALETTES, type Palette, TEXT_GREY, WHITE, frameOf } from './motifs.ts'
+import { ATLAS, ATLAS_ICON, ATLAS_REGIONS, ATLAS_VARIANTS, type AtlasRegion } from '../../src/components/Booths/constants.ts'
+import { EXHIBITORS } from '../../src/exhibitors/data.ts'
+import { type Image, blitCircle, blitContain, ensurePlaceholderExhibitors, readImage } from './exhibitors.ts'
+import { Frame, NAVY, PALETTES, type Palette, TEXT_GREY, WHITE } from './motifs.ts'
 import { type RGB, Raster, createRandom, hex, mix, sdCircle, sdRect } from './raster.ts'
+
+/**
+ * 絵を描くときの区画の大きさ（px）。描く関数の座標はこの大きさで書いてあるので、
+ * いったんこの大きさで描いてから、アトラスの区画（ATLAS_REGIONS）へ縮めて写す
+ */
+const DRAW_SIZE = {
+  left: [396, 380],
+  joint: [45, 380],
+  center: [152, 380],
+  right: [396, 380],
+  sign: [236, 100],
+} as const satisfies Record<keyof typeof ATLAS_REGIONS, readonly [number, number]>
 
 const PURPLE = hex('#3A3082')
 const DOT = hex('#4A3F9C')
@@ -69,8 +82,11 @@ const drawLeft = (f: Frame, v: number, poster: Image) => {
 const drawRight = (f: Frame, p: Palette, v: number, rand: () => number, icon: Image) => {
   halftone(f, v + 3)
   wingPools(f)
-  f.shape(sdCircle(86, 132, 50), WHITE)
-  blitCircle(f.r, icon, f.ox + 86, f.oy + 132, 45)
+  const cx = ATLAS_ICON.cx * f.w
+  const cy = ATLAS_ICON.cy * f.h
+  const r = ATLAS_ICON.r * f.w
+  f.shape(sdCircle(cx, cy, r), WHITE)
+  blitCircle(f.r, icon, f.ox + cx, f.oy + cy, r * 0.9)
   f.bar(156, 104, 200, 26, WHITE)
   f.bar(156, 142, 140, 11, p.a)
   for (let i = 0; i < 6; i++) f.bar(40, 208 + i * 18, 200 + rand() * 120, 8, TEXT_GREY)
@@ -109,23 +125,55 @@ const drawSign = (f: Frame, p: Palette, icon: Image) => {
   f.bar(96, 62, 80, 8, p.a)
 }
 
-/** 出展者の画像（dir/posters・dir/icons）を読んで組む。1 セルが 1 出展者 */
+/** src の全体を dst の区画へ、面積の平均で縮めて写す */
+const shrinkInto = (src: Raster, dst: Raster, to: AtlasRegion, ox: number, oy: number) => {
+  const sx = src.width / to.w
+  const sy = src.height / to.h
+  for (let y = 0; y < to.h; y++) {
+    for (let x = 0; x < to.w; x++) {
+      const x0 = Math.floor(x * sx)
+      const y0 = Math.floor(y * sy)
+      const x1 = Math.max(x0 + 1, Math.floor((x + 1) * sx))
+      const y1 = Math.max(y0 + 1, Math.floor((y + 1) * sy))
+      const sum: RGB = [0, 0, 0]
+      for (let j = y0; j < y1; j++) {
+        for (let i = x0; i < x1; i++) {
+          const c = src.get(i, j)
+          sum[0] += c[0]
+          sum[1] += c[1]
+          sum[2] += c[2]
+        }
+      }
+      const n = (x1 - x0) * (y1 - y0)
+      dst.set(ox + to.x + x, oy + to.y + y, [sum[0] / n, sum[1] / n, sum[2] / n])
+    }
+  }
+}
+
+/** 区画 1 つ分を描く大きさで描き、アトラスのセルへ写す */
+const drawRegion = (dst: Raster, cell: number, key: keyof typeof ATLAS_REGIONS, draw: (f: Frame) => void) => {
+  const [w, h] = DRAW_SIZE[key]
+  const tmp = new Raster(w, h)
+  draw(new Frame(tmp, 0, 0, w, h))
+  shrinkInto(tmp, dst, ATLAS_REGIONS[key], (cell % ATLAS.cols) * ATLAS.cellW, Math.floor(cell / ATLAS.cols) * ATLAS.cellH)
+}
+
+/** 出展者の画像（dir/posters・dir/icons）を読んで組む。1 セルが 1 出展者（src/exhibitors/data.ts の並び） */
 export const drawBoothAtlas = (dir: string): Raster => {
+  if (EXHIBITORS.length > ATLAS_VARIANTS) throw new Error(`アトラスのセル（${ATLAS_VARIANTS}）より出展者が多い`)
   ensurePlaceholderExhibitors(dir)
   const r = new Raster(ATLAS.size, ATLAS.size)
   r.paint(0, 0, ATLAS.size, ATLAS.size, () => PURPLE as RGB)
-  for (let v = 0; v < ATLAS_VARIANTS; v++) {
-    const cx = v % ATLAS.cols
-    const cy = Math.floor(v / ATLAS.cols)
+  EXHIBITORS.forEach((exhibitor, v) => {
     const p = PALETTES[(v * 3) % PALETTES.length]
     const rand = createRandom(1000 + v)
-    const poster = readImage(posterPath(dir, v % EXHIBITOR_COUNT))
-    const icon = readImage(iconPath(dir, v % EXHIBITOR_COUNT))
-    drawLeft(frameOf(r, cx, cy, ATLAS_REGIONS.left), v, poster)
-    halftone(frameOf(r, cx, cy, ATLAS_REGIONS.joint), v)
-    drawCenter(frameOf(r, cx, cy, ATLAS_REGIONS.center), p, v, rand)
-    drawRight(frameOf(r, cx, cy, ATLAS_REGIONS.right), p, v, rand, icon)
-    drawSign(frameOf(r, cx, cy, ATLAS_REGIONS.sign), p, icon)
-  }
+    const poster = readImage(`${dir}/${exhibitor.poster}`)
+    const icon = readImage(`${dir}/${exhibitor.icon}`)
+    drawRegion(r, v, 'left', (f) => drawLeft(f, v, poster))
+    drawRegion(r, v, 'joint', (f) => halftone(f, v))
+    drawRegion(r, v, 'center', (f) => drawCenter(f, p, v, rand))
+    drawRegion(r, v, 'right', (f) => drawRight(f, p, v, rand, icon))
+    drawRegion(r, v, 'sign', (f) => drawSign(f, p, icon))
+  })
   return r
 }

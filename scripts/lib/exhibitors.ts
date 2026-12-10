@@ -8,10 +8,11 @@ import { dirname } from 'node:path'
 import { PNG } from 'pngjs'
 import { LOGOS, PALETTES, POSTERS, WHITE, frameOf } from './motifs.ts'
 import { type RGB, Raster, createRandom, mix } from './raster.ts'
+import { EXHIBITORS } from '../../src/exhibitors/data.ts'
 
 export type Image = { width: number; height: number; at: (x: number, y: number) => RGB }
 
-export const EXHIBITOR_COUNT = 12
+export const EXHIBITOR_COUNT = EXHIBITORS.length
 
 const pad = (i: number) => String(i + 1).padStart(2, '0')
 export const posterPath = (dir: string, i: number) => `${dir}/posters/poster-${pad(i)}.png`

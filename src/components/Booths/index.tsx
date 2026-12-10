@@ -1,28 +1,20 @@
-import { useLoader } from '@react-three/fiber'
-import { useXRift } from '@xrift/world-components'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
-import {
-  InstancedBufferAttribute,
-  type InstancedMesh,
-  MeshLambertMaterial,
-  Object3D,
-  SRGBColorSpace,
-  TextureLoader,
-} from 'three'
-import { BOOTH_COUNTS } from '../../constants'
-import { useLightmap } from '../../hooks/useBakedTextures'
+import { InstancedBufferAttribute, type InstancedMesh, MeshLambertMaterial, Object3D } from 'three'
+import { useBoothAtlas, useLightmap } from '../../hooks/useBakedTextures'
 import { applyBakedLight } from '../../utils/bakedLight'
-import { ATLAS } from './constants'
+import { useShowcase } from '../Showcase'
+import { atlasCellOffset } from './constants'
 import { buildBoothArtGeometry, buildBoothStructureGeometry } from './geometry'
-import { CAMERA_BOOTH, assignVariants, computeBoothLayout } from './layout'
+import { CAMERA_BOOTH, EXHIBIT_BOOTHS, assignVariants } from './layout'
 import { createAtlasMaterial } from './material'
 
-const PLACEMENTS = [...computeBoothLayout(BOOTH_COUNTS), CAMERA_BOOTH]
+const PLACEMENTS = [...EXHIBIT_BOOTHS, CAMERA_BOOTH]
+const CAMERA_INDEX = PLACEMENTS.length - 1
 
 /** 出展ブースとカメラゾーンのブース 1 個。構造と絵のそれぞれを InstancedMesh 1 つで描く */
 export const Booths = () => {
-  const { baseUrl } = useXRift()
-  const atlas = useLoader(TextureLoader, `${baseUrl}booth-atlas.webp`)
+  const atlas = useBoothAtlas()
+  const { shownBooth } = useShowcase()
   const structureRef = useRef<InstancedMesh>(null)
   const artRef = useRef<InstancedMesh>(null)
 
@@ -35,19 +27,20 @@ export const Booths = () => {
   const art = useMemo(() => {
     const geometry = buildBoothArtGeometry()
     const offsets = new Float32Array(PLACEMENTS.length * 2)
-    assignVariants(PLACEMENTS).forEach((variant, i) => {
-      offsets[i * 2] = ((variant % ATLAS.cols) * ATLAS.cellW) / ATLAS.size
-      offsets[i * 2 + 1] = -(Math.floor(variant / ATLAS.cols) * ATLAS.cellH) / ATLAS.size
-    })
+    assignVariants(PLACEMENTS).forEach((cell, i) => offsets.set(atlasCellOffset(cell), i * 2))
     geometry.setAttribute('atlasOffset', new InstancedBufferAttribute(offsets, 2))
     return geometry
   }, [])
-  const artMaterial = useMemo(() => {
-    atlas.colorSpace = SRGBColorSpace
-    atlas.anisotropy = 8
-    atlas.needsUpdate = true
-    return createAtlasMaterial(atlas)
-  }, [atlas])
+  const artMaterial = useMemo(() => createAtlasMaterial(atlas), [atlas])
+
+  // 広場のブースは、映す段のブースと同じ絵に差し替える（UV のずらしを 1 つ書き換えるだけ）
+  useLayoutEffect(() => {
+    const attr = art.getAttribute('atlasOffset') as InstancedBufferAttribute
+    const cell = assignVariants(PLACEMENTS, shownBooth)[CAMERA_INDEX]
+    const [u, v] = atlasCellOffset(cell)
+    attr.setXY(CAMERA_INDEX, u, v)
+    attr.needsUpdate = true
+  }, [art, shownBooth])
 
   useLayoutEffect(() => {
     const dummy = new Object3D()

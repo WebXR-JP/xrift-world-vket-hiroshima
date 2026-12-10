@@ -44,3 +44,15 @@ export const useTiledTexture = (spec: TextureSpec): Texture => {
   }, [texture, spec])
   return texture
 }
+
+/** ブースの絵のアトラス。広場のブースと案内板のアイコンが同じ 1 枚を使う */
+export const useBoothAtlas = (): Texture => {
+  const { baseUrl } = useXRift()
+  const texture = useLoader(TextureLoader, `${baseUrl}booth-atlas.webp`)
+  useMemo(() => {
+    texture.colorSpace = SRGBColorSpace
+    texture.anisotropy = 8
+    texture.needsUpdate = true
+  }, [texture])
+  return texture
+}

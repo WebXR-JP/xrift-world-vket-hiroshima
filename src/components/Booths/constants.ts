@@ -41,13 +41,16 @@ export const BOOTH_COLORS = {
   lens: '#FFF3C4',
 } as const
 
-/** アトラス 2048px を、出展者 1 人分の区画（1024 × 512）で 2 列 × 4 行に分ける */
+/**
+ * アトラス 2048px を、出展者 1 人分の区画（1024 × 340）で 2 列 × 6 行に分ける。
+ * テクスチャを増やさずに 12 組を入れるため、看板の区画を壁の右に寄せて 1 行を低くした
+ */
 export const ATLAS = {
   size: 2048,
   cellW: 1024,
-  cellH: 512,
+  cellH: 340,
   cols: 2,
-  rows: 4,
+  rows: 6,
 } as const
 
 export const ATLAS_VARIANTS = ATLAS.cols * ATLAS.rows
@@ -57,13 +60,35 @@ export type AtlasRegion = { x: number; y: number; w: number; h: number }
 /** セルの中の区画（px、左上原点）。縦横比は貼る面に合わせる */
 export const ATLAS_REGIONS = {
   /** 左の翼（ポスター）2.75 × 2.64m */
-  left: { x: 6, y: 6, w: 396, h: 380 },
+  left: { x: 4, y: 4, w: 336, h: 322 },
   /** つなぎ目 0.32 × 2.64m（左右で共用） */
-  joint: { x: 408, y: 6, w: 45, h: 380 },
+  joint: { x: 344, y: 4, w: 38, h: 322 },
   /** 中央（QR と URL、光の円）1.05 × 2.64m */
-  center: { x: 459, y: 6, w: 152, h: 380 },
+  center: { x: 386, y: 4, w: 128, h: 322 },
   /** 右の翼（アイコン・出展名・紹介文） */
-  right: { x: 617, y: 6, w: 396, h: 380 },
+  right: { x: 518, y: 4, w: 336, h: 322 },
   /** 吊り看板の側面（4 面で共用） */
-  sign: { x: 6, y: 394, w: 236, h: 100 },
+  sign: { x: 858, y: 4, w: 160, h: 68 },
 } as const satisfies Record<string, AtlasRegion>
+
+/**
+ * 右の翼に描く丸いアイコン（白い縁を含む）。区画の幅・高さに対する割合。
+ * 案内板のアイコンも、ここを切り抜いて使う（テクスチャを増やさないため）
+ */
+export const ATLAS_ICON = { cx: 86 / 396, cy: 132 / 380, r: 50 / 396 } as const
+
+/** アトラスのセル（出展者）のずらし（UV）。絵のジオメトリの UV はセル 0 を指す */
+export const atlasCellOffset = (cell: number): [number, number] => [
+  ((cell % ATLAS.cols) * ATLAS.cellW) / ATLAS.size,
+  -(Math.floor(cell / ATLAS.cols) * ATLAS.cellH) / ATLAS.size,
+]
+
+/** セル 0 の中のアイコンの円の中心と半径（UV） */
+export const atlasIconUv = (): { u: number; v: number; r: number } => {
+  const R = ATLAS_REGIONS.right
+  return {
+    u: (R.x + ATLAS_ICON.cx * R.w) / ATLAS.size,
+    v: 1 - (R.y + ATLAS_ICON.cy * R.h) / ATLAS.size,
+    r: (ATLAS_ICON.r * R.w) / ATLAS.size,
+  }
+}

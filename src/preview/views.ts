@@ -1,8 +1,9 @@
 import { BOOTH_COUNTS } from '../constants'
 import { transformY } from '../utils/colliderBox'
 import { computeBoothLayout } from '../components/Booths/layout'
+import { BOARD, boardYaw } from '../components/GuideBoard/layout'
 
-export type PreviewViewName = 'overview' | 'camera' | 'booth'
+export type PreviewViewName = 'overview' | 'camera' | 'booth' | 'board'
 
 export type PreviewView = {
   name: PreviewViewName
@@ -26,6 +27,15 @@ const boothView = (): PreviewView => {
   }
 }
 
+/** 案内板を正面から、立った人の目の高さで見る */
+const boardView = (): PreviewView => ({
+  name: 'board',
+  position: transformY([0, 1.55, 2.6], BOARD.position, boardYaw()),
+  target: transformY([0, BOARD.centerY, 0], BOARD.position, boardYaw()),
+  fov: 45,
+  aspect: 16 / 9,
+})
+
 /** 見本 01〜03 と同じ構図の固定カメラ */
 export const resolvePreviewView = (name: string | null): PreviewView => {
   switch (name) {
@@ -33,6 +43,8 @@ export const resolvePreviewView = (name: string | null): PreviewView => {
       return { name: 'camera', position: [0, 1.6, 7.6], target: [0, 2.2, -1], fov: 46, aspect: 16 / 9 }
     case 'booth':
       return boothView()
+    case 'board':
+      return boardView()
     default:
       return { name: 'overview', position: [0, 18, 40], target: [0, 3.5, -14], fov: 52, aspect: 16 / 9 }
   }
