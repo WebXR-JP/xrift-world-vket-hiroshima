@@ -22,7 +22,16 @@
       "**/__federation_shared_react-dom/client-*.js",
       "**/__federation_shared_react/jsx-runtime-*.js",
       "**/rapier.es-*.js",
-      "**/hls-*.js"
+      "**/hls-*.js",
+      "**/emulate-*.js",
+      "**/meta-*.js",
+      "**/index-*.js",
+      "**/*_room-*.js",
+      "**/office_*-*.js",
+      "**/vision_bundle-*.js",
+      "**/worker-*.js",
+      "**/map-*.js",
+      "**/rapier-*.js"
     ],
     "physics": {
       "gravity": 9.81,
