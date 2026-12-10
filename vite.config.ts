@@ -17,7 +17,7 @@ export default defineConfig(({ mode }) => ({
       insertTypesEntry: true,
     }),
     federation({
-      name: 'xrift_world_template',
+      name: 'xrift_world_vket_hiroshima',
       filename: 'remoteEntry.js',
       exposes: {
         './World': './src/index.tsx',

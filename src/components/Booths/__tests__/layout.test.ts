@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest'
+import { BOOTH_GAP, VENUE } from '../../../constants'
+import { ATLAS_VARIANTS } from '../constants'
+import { CAMERA_BOOTH, assignVariants, computeBoothLayout, computeRowAngles, countPerSide, defaultTierRows, gapBetween, resolveBoothCounts } from '../layout'
+
+describe('ブースの数と並び', () => {
+  const rows = defaultTierRows()
+  const layout = computeBoothLayout(null)
+
+  it('段の弧から数を決め、3 段で 30〜36 個', () => {
+    expect(layout.length).toBeGreaterThanOrEqual(30)
+    expect(layout.length).toBeLessThanOrEqual(36)
+  })
+
+  it('隣のブースとの間は 1.2m 以上あく', () => {
+    VENUE.tiers.forEach((_, tier) => {
+      const row = layout.filter((p) => p.tier === tier)
+      for (let i = 1; i < row.length; i++) {
+        const a0 = Math.atan2(row[i - 1].position[0], -row[i - 1].position[2])
+        const a1 = Math.atan2(row[i].position[0], -row[i].position[2])
+        if (a0 < 0 && a1 > 0) continue
+        expect(gapBetween(rows[tier].radius, a1 - a0)).toBeGreaterThanOrEqual(BOOTH_GAP - 1e-9)
+      }
+    })
+  })
+
+  it('間隔を狭めれば数が増える（数を増やせる作り）', () => {
+    expect(countPerSide(rows[2], 0.3)).toBeGreaterThan(countPerSide(rows[2]))
+  })
+
+  it('数を固定することもできる', () => {
+    expect(resolveBoothCounts([2, 4, 6], rows)).toEqual([2, 4, 6])
+    expect(computeBoothLayout([2, 4, 6])).toHaveLength(12)
+  })
+
+  it('すべて広場の中心を向き、段の上面の高さに置かれる', () => {
+    for (const p of layout) {
+      const [x, , z] = p.position
+      const len = Math.hypot(x, z)
+      expect(Math.sin(p.rotationY) * (-x / len) + Math.cos(p.rotationY) * (-z / len)).toBeCloseTo(1)
+      expect(p.position[1]).toBe(VENUE.tiers[p.tier].y)
+    }
+  })
+
+  it('左右に同じ数', () => {
+    const row = computeRowAngles(8, rows[0])
+    expect(row.filter((a) => a < 0)).toHaveLength(4)
+    expect(row[0]).toBeCloseTo(-rows[0].maxAngle)
+  })
+
+  it('カメラゾーンのブースは広場の真ん中で海を向く', () => {
+    expect(Math.hypot(CAMERA_BOOTH.position[0], CAMERA_BOOTH.position[2])).toBeLessThan(1)
+    expect(CAMERA_BOOTH.rotationY).toBe(0)
+  })
+
+  it('絵の種類は範囲内で、隣どうしは違う', () => {
+    const v = assignVariants(layout)
+    for (const x of v) expect(x).toBeLessThan(ATLAS_VARIANTS)
+    for (let i = 1; i < v.length; i++) expect(v[i]).not.toBe(v[i - 1])
+  })
+})

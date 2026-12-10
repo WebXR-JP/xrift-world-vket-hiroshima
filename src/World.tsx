@@ -1,76 +1,34 @@
 import { SpawnPoint } from '@xrift/world-components'
-import { RigidBody } from '@react-three/rapier'
-import { useRef } from 'react'
-import { Mesh } from 'three'
-import { Skybox } from './components/Skybox'
-import { COLORS, WORLD_CONFIG } from './constants'
+import { Suspense } from 'react'
+import { BoothColliders } from './components/BoothColliders'
+import { Booths } from './components/Booths'
+import { Sea } from './components/Sea'
+import { Sky } from './components/Sky'
+import { Venue } from './components/Venue'
+import { VenueColliders } from './components/VenueColliders'
+import { SPAWN, SUN_POSITION } from './constants'
 
 export interface WorldProps {
   position?: [number, number, number]
   scale?: number
 }
 
-export const World: React.FC<WorldProps> = ({ position = [0, 0, 0], scale = 1 }) => {
-  const groundRef = useRef<Mesh>(null)
-  const worldSize = WORLD_CONFIG.size * scale
-  const wallHeight = WORLD_CONFIG.wallHeight * scale
-  const wallThickness = WORLD_CONFIG.wallThickness * scale
-
-  return (
-    <group position={position} scale={scale}>
-
-      {/* ========== 環境・照明 ========== */}
-      <Skybox radius={500} />
-      <ambientLight intensity={0.3} />
-      <directionalLight
-        position={[5, 10, 5]}
-        intensity={1.5}
-        castShadow
-        shadow-mapSize-width={512}
-        shadow-mapSize-height={512}
-        shadow-camera-far={80}
-        shadow-camera-left={-30}
-        shadow-camera-right={30}
-        shadow-camera-top={30}
-        shadow-camera-bottom={-30}
-      />
-      <RigidBody type="fixed" colliders="cuboid" restitution={0} friction={0}>
-        <mesh ref={groundRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
-          <planeGeometry args={[worldSize, worldSize]} />
-          <meshLambertMaterial color={COLORS.ground} />
-        </mesh>
-      </RigidBody>
-
-      {/* ========== 壁 ========== */}
-      <RigidBody type="fixed" colliders="cuboid" restitution={0} friction={0}>
-        <mesh position={[worldSize / 2, wallHeight / 2, 0]} castShadow>
-          <boxGeometry args={[wallThickness, wallHeight, worldSize]} />
-          <meshLambertMaterial color={COLORS.wall} />
-        </mesh>
-      </RigidBody>
-      <RigidBody type="fixed" colliders="cuboid" restitution={0} friction={0}>
-        <mesh position={[-worldSize / 2, wallHeight / 2, 0]} castShadow>
-          <boxGeometry args={[wallThickness, wallHeight, worldSize]} />
-          <meshLambertMaterial color={COLORS.wall} />
-        </mesh>
-      </RigidBody>
-      <RigidBody type="fixed" colliders="cuboid" restitution={0} friction={0}>
-        <mesh position={[0, wallHeight / 2, worldSize / 2]} castShadow>
-          <boxGeometry args={[worldSize, wallHeight, wallThickness]} />
-          <meshLambertMaterial color={COLORS.wall} />
-        </mesh>
-      </RigidBody>
-      <RigidBody type="fixed" colliders="cuboid" restitution={0} friction={0}>
-        <mesh position={[0, wallHeight / 2, -worldSize / 2]} castShadow>
-          <boxGeometry args={[worldSize, wallHeight, wallThickness]} />
-          <meshLambertMaterial color={COLORS.wall} />
-        </mesh>
-      </RigidBody>
-
-      {/* ========== スポーン ========== */}
-      <group position={[0, 0, 8]}>
-        <SpawnPoint />
-      </group>
-    </group>
-  )
-}
+/**
+ * 光に色を付ける: 太陽は淡い暖色、空の光は淡い寒色、地面の照り返しは暖かいベージュ
+ * 影はリアルタイムで落とさず、焼き込みのライトマップで付ける
+ */
+export const World: React.FC<WorldProps> = ({ position = [0, 0, 0], scale = 1 }) => (
+  <group position={position} scale={scale}>
+    <hemisphereLight args={['#C4DCFF', '#E6DED2', 1.1]} />
+    <directionalLight position={SUN_POSITION} intensity={2.7} color="#FFEFD2" />
+    <Suspense fallback={null}>
+      <Sky />
+      <Sea />
+      <Venue />
+      <Booths />
+    </Suspense>
+    <VenueColliders />
+    <BoothColliders />
+    <SpawnPoint position={SPAWN.position} yaw={SPAWN.yaw} />
+  </group>
+)

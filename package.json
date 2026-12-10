@@ -1,7 +1,7 @@
 {
-  "name": "@xrift/world-template",
+  "name": "xrift-world-vket-hiroshima",
   "version": "1.0.0",
-  "description": "XRift world template for creating WebXR experiences with React Three Fiber and physics simulation",
+  "description": "VketReal in 広島「バーチャルショーポート」の XRift ワールド",
   "type": "module",
   "main": "./dist/remoteEntry.js",
   "module": "./dist/remoteEntry.js",
@@ -20,7 +20,9 @@
     "dev:vr": "vite --host --mode https",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "generate:textures": "tsx scripts/generate-textures.ts"
   },
   "peerDependencies": {
     "@react-three/drei": "^10.7.3",
@@ -36,6 +38,7 @@
     "@react-three/fiber": "^9.5.0",
     "@react-three/rapier": "^2.2.0",
     "@react-three/uikit": "^1.0.64",
+    "@types/pngjs": "^6.0.5",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@types/three": "^0.183.1",
@@ -43,12 +46,16 @@
     "@vitejs/plugin-react": "^5.1.4",
     "@xrift/sdk": "^0.2.1",
     "baseline-browser-mapping": "^2.10.0",
+    "pngjs": "^7.0.0",
     "react": "~19.2.8",
     "react-dom": "~19.2.8",
+    "sharp": "^0.35.6",
     "three": "^0.183.1",
+    "tsx": "^4.23.15",
     "typescript": "^5.6.2",
     "vite": "^7.3.1",
-    "vite-plugin-dts": "^4.0.0"
+    "vite-plugin-dts": "^4.0.0",
+    "vitest": "^5.1.2"
   },
   "publishConfig": {
     "access": "public"
