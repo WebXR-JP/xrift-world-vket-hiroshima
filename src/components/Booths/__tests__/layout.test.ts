@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BOOTH_GAP, VENUE } from '../../../constants'
-import { ATLAS_VARIANTS } from '../constants'
+import { EXHIBITORS } from '../../../exhibitors'
 import { CAMERA_BOOTH, assignVariants, computeBoothLayout, computeRowAngles, countPerSide, defaultTierRows, gapBetween, resolveBoothCounts } from '../layout'
 
 describe('ブースの数と並び', () => {
@@ -53,9 +53,10 @@ describe('ブースの数と並び', () => {
     expect(CAMERA_BOOTH.rotationY).toBe(0)
   })
 
-  it('絵の種類は範囲内で、隣どうしは違う', () => {
+  it('出展者の絵は 1 つのブースにだけ出し、残りは同じブランクの絵', () => {
     const v = assignVariants(layout)
-    for (const x of v) expect(x).toBeLessThan(ATLAS_VARIANTS)
-    for (let i = 1; i < v.length; i++) expect(v[i]).not.toBe(v[i - 1])
+    const n = EXHIBITORS.length
+    expect(v.slice(0, n)).toEqual(EXHIBITORS.map((_, i) => i))
+    for (const x of v.slice(n)) expect(x).toBe(n)
   })
 })

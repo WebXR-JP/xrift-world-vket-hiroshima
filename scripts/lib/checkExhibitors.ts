@@ -1,0 +1,42 @@
+import { ATLAS_VARIANTS } from '../../src/components/Booths/constants.ts'
+import type { Exhibitor } from '../../src/exhibitors/index.ts'
+
+/** 公開してよい項目。ワールドは公開リポジトリなので、これ以外が混ざっていたら取り込まない */
+const PUBLIC_KEYS = ['id', 'name', 'description', 'url'] as const satisfies readonly (keyof Exhibitor)[]
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+const checkOne = (item: unknown, at: string): string[] => {
+  if (!isRecord(item)) return [`${at}: 項目の集まりではありません`]
+  const errors: string[] = []
+  // 値には担当者名などが入っているかもしれないので、項目の名前だけを出す
+  const extra = Object.keys(item).filter((k) => !(PUBLIC_KEYS as readonly string[]).includes(k))
+  if (extra.length > 0) errors.push(`${at}: 公開しない項目が入っています（${extra.join('、')}）`)
+  for (const key of PUBLIC_KEYS) {
+    const v = item[key]
+    if (typeof v !== 'string' || v.trim() === '') errors.push(`${at}: ${key} がありません`)
+  }
+  if (typeof item.id === 'string' && item.id !== '' && !/^[A-Za-z0-9-]+$/.test(item.id)) {
+    errors.push(`${at}: id に使えるのは英数字とハイフンだけです`)
+  }
+  if (typeof item.url === 'string' && item.url !== '' && !item.url.startsWith('https://')) {
+    errors.push(`${at}: url が https:// で始まっていません`)
+  }
+  return errors
+}
+
+/** exhibitors.json の中身を調べる。errors が空のときだけ exhibitors を使ってよい */
+export const checkExhibitors = (data: unknown): { exhibitors: Exhibitor[]; errors: string[] } => {
+  if (!Array.isArray(data)) return { exhibitors: [], errors: ['exhibitors.json: 配列ではありません'] }
+  const errors = data.flatMap((item, i) => checkOne(item, `exhibitors.json の ${i + 1} 組目`))
+  if (data.length < 1) errors.push('exhibitors.json: 出展者が 1 組もありません')
+  if (data.length > ATLAS_VARIANTS) errors.push(`exhibitors.json: ${data.length} 組あります（${ATLAS_VARIANTS} 組まで）`)
+  // 大文字と小文字だけの違いは、ファイル名にしたとき同じになる環境がある
+  const ids = data.map((item) => (isRecord(item) ? String(item.id).toLowerCase() : ''))
+  if (new Set(ids).size !== ids.length) errors.push('exhibitors.json: id が重なっています')
+  if (errors.length > 0) return { exhibitors: [], errors }
+  return {
+    exhibitors: (data as Exhibitor[]).map(({ id, name, description, url }) => ({ id, name, description, url })),
+    errors: [],
+  }
+}

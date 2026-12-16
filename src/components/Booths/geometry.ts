@@ -104,12 +104,12 @@ export const buildBoothStructureGeometry = (): BufferGeometry => {
   return b.toGeometry()
 }
 
-/** アトラスの区画を、セル (0,0) の中の UV の四隅へ（左下・右下・右上・左上） */
+/** アトラスの中の範囲（px、左上原点）を、UV の四隅へ（左下・右下・右上・左上） */
 export const regionUvs = (r: AtlasRegion): [Vec2, Vec2, Vec2, Vec2] => {
-  const u0 = r.x / ATLAS.size
-  const u1 = (r.x + r.w) / ATLAS.size
-  const v1 = 1 - r.y / ATLAS.size
-  const v0 = 1 - (r.y + r.h) / ATLAS.size
+  const u0 = r.x / ATLAS.width
+  const u1 = (r.x + r.w) / ATLAS.width
+  const v1 = 1 - r.y / ATLAS.height
+  const v0 = 1 - (r.y + r.h) / ATLAS.height
   return [
     [u0, v0],
     [u1, v0],

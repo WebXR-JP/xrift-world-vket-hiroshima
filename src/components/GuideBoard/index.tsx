@@ -3,6 +3,7 @@ import { useEffect, useMemo } from 'react'
 import { MeshBasicMaterial } from 'three'
 import { useShowcase } from '../Showcase'
 import { BoardIcons } from './components/BoardIcons'
+import { BoardName } from './components/BoardName'
 import { BoardStatus } from './components/BoardStatus'
 import { BoardTargets } from './components/BoardTargets'
 import { BoardTexts } from './components/BoardTexts'
@@ -41,6 +42,7 @@ export const GuideBoard = () => {
       <group position={TILT_POSITION} rotation={TILT_ROTATION}>
         <CuboidCollider args={PANEL_HALF} position={PANEL_COLLIDER} />
         <BoardIcons shownBooth={shownBooth} />
+        <BoardName shownBooth={shownBooth} />
         <BoardStatus />
         <BoardTargets />
         <group position-z={0.006}>

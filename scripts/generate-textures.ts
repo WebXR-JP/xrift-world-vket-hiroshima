@@ -4,7 +4,7 @@
  *
  * 元の画像は公開しない assets-src/ に置き、ワールドが読む WebP だけを public/ へ書き出す
  *   assets-src/textures/*.png   — 繰り返しのタイル。無いものだけ自作の仮の絵を作る（画像生成の素材に同じ名前で置き換えられる）
- *   assets-src/exhibitors/      — 出展者のポスターとアイコン。無いものだけ仮の絵を作る
+ * ブースの絵（booth-atlas.webp）はここでは作らない。出展データの取り込み（npm run import:exhibitors）が作る
  * --fresh を付けると、自作の仮の絵を作り直す
  */
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
@@ -13,7 +13,6 @@ import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 import { CAUSTICS, SKY, TEXTURES } from '../src/constants.ts'
 import { bakeLightmap } from './lib/bake.ts'
-import { drawBoothAtlas } from './lib/boothArt.ts'
 import { drawMasonry, drawPaving } from './lib/stone.ts'
 import { drawCausticsFallback, drawGrass, drawPlaster, drawRoofTiles, drawSkyFallback, drawWoodPlanks } from './lib/tiles.ts'
 
@@ -57,10 +56,6 @@ for (const [file, draw] of [
   if (!existsSync(source)) writeFileSync(source, draw().toPng())
   await toWebp(source, resolve(publicDir, file))
 }
-
-// ブースの絵は、出展者の画像から毎回組み直す
-const atlas = drawBoothAtlas(resolve(srcDir, 'exhibitors')).toPng()
-await toWebp(atlas, resolve(publicDir, 'booth-atlas.webp'))
 
 // 影と接地の暗がりは会場の形から焼く。ブースの数や配置、地形を変えたら焼き直す
 // 量のテクスチャなので、縞が出ないよう劣化の無い形式で書く

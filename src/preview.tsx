@@ -2,7 +2,7 @@
  * 見た目確認用の入口（開発専用）。preview.html から読む
  * 本番の remoteEntry には入らない（vite build の入口は index.html と federation の exposes だけ）
  *
- * ?view=overview | camera | booth | board で固定カメラを切り替える。?stats=0 で数値を消す
+ * ?view=overview | camera | booth | blank | board で固定カメラを切り替える。?stats=0 で数値を消す
  * ?clock=<ms> でサーバー時刻を、?select=<番号> で広場のブースを固定する（preview/overrides.ts）
  */
 

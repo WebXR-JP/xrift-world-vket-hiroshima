@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
-import { type InstancedBufferAttribute, type InstancedMesh, Matrix4, MeshBasicMaterial, RingGeometry } from 'three'
-import { atlasCellForExhibitor, exhibitorIndexForBooth } from '../../../../exhibitors'
+import { Color, type InstancedBufferAttribute, type InstancedMesh, Matrix4, MeshBasicMaterial, RingGeometry } from 'three'
+import { atlasCellForBooth } from '../../../../exhibitors'
 import { useBoothAtlas } from '../../../../hooks/useBakedTextures'
 import { atlasCellOffset } from '../../../Booths/constants'
 import { createAtlasMaterial } from '../../../Booths/material'
-import { BOARD_COLORS } from '../../geometry'
-import { BIG_ICON, ICON_COUNT, ICON_RADIUS, ICON_Z, buildIconGeometry, iconMatrix } from '../../icons'
+import { BOARD_COLORS } from '../../colors'
+import { BIG_ICON, ICON_COUNT, ICON_RADIUS, ICON_Z, buildIconGeometry, iconMatrix, isBlankIcon } from '../../icons'
 import { SELECTED_SCALE } from '../../layout'
 
 type Props = {
@@ -16,7 +16,7 @@ type Props = {
 const RING_POSITION_Z = ICON_Z + 0.001
 
 /**
- * 出展者のアイコン（33 個を InstancedMesh 1 つで）と、選ばれているアイコンを囲む黄色い輪。
+ * ブースのアイコン（33 個を InstancedMesh 1 つで。ブランクブースは「＋」）と、選ばれているアイコンを囲む黄色い輪。
  * 絵はブースと同じアトラスから切り抜くので、テクスチャは増えない
  */
 export const BoardIcons = ({ shownBooth }: Props) => {
@@ -33,12 +33,21 @@ export const BoardIcons = ({ shownBooth }: Props) => {
   useLayoutEffect(() => {
     const mesh = iconsRef.current
     if (!mesh) return
+    const plain = new Color('#FFFFFF')
+    const blank = new Color(BOARD_COLORS.blankTint)
+    for (let i = 0; i < ICON_COUNT; i++) mesh.setColorAt(i, isBlankIcon(i) ? blank : plain)
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+  }, [])
+
+  useLayoutEffect(() => {
+    const mesh = iconsRef.current
+    if (!mesh) return
     const m = new Matrix4()
     for (let i = 0; i < ICON_COUNT; i++) mesh.setMatrixAt(i, iconMatrix(i, shownBooth, m))
     mesh.instanceMatrix.needsUpdate = true
     mesh.computeBoundingSphere()
     const offsets = geometry.getAttribute('atlasOffset') as InstancedBufferAttribute
-    offsets.setXY(BIG_ICON, ...atlasCellOffset(atlasCellForExhibitor(exhibitorIndexForBooth(shownBooth))))
+    offsets.setXY(BIG_ICON, ...atlasCellOffset(atlasCellForBooth(shownBooth)))
     offsets.needsUpdate = true
   }, [geometry, shownBooth])
 

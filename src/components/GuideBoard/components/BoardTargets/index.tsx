@@ -1,7 +1,7 @@
 import { Interactable } from '@xrift/world-components'
 import { useCallback, useEffect, useMemo } from 'react'
 import { CircleGeometry, MeshBasicMaterial, PlaneGeometry } from 'three'
-import { exhibitorForBooth } from '../../../../exhibitors'
+import { BLANK_BOOTH_LABEL, exhibitorForBooth } from '../../../../exhibitors'
 import { EXHIBIT_BOOTHS } from '../../../Booths/layout'
 import { useShowcase } from '../../../Showcase'
 import { ICON_RADIUS } from '../../icons'
@@ -14,7 +14,7 @@ const HIT_Z = 0.01
 
 const ICONS = EXHIBIT_BOOTHS.map((p, i) => ({
   id: `${ID_PREFIX}${i}`,
-  name: exhibitorForBooth(i).name,
+  name: exhibitorForBooth(i)?.name ?? BLANK_BOOTH_LABEL,
   position: boardToLocal(...boardIconPosition(p), HIT_Z),
 }))
 
@@ -23,7 +23,9 @@ const BUTTON_POSITION = boardToLocal((button.left + button.right) / 2, button.to
 
 /**
  * 押せるところ。見えない当たり用のメッシュを 1 つずつ Interactable にする。
- * visible=false のメッシュは描かれない（ドローコールが増えない）が、レイは当たる
+ * visible=false のメッシュは描かれない（ドローコールが増えない）が、レイは当たる。
+ * ブランクブースは押しても何も起きない（Showcase の select が受け付けない）。enabled=false にすると
+ * 照準を合わせたときの「出展者募集中」も出なくなるので、押せる形のままにする
  */
 export const BoardTargets = () => {
   const { state, select, backToAuto } = useShowcase()

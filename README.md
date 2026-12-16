@@ -103,7 +103,45 @@ npm run preview
 
 # TypeScript型チェック
 npm run typecheck
+
+# テスト
+npm test
+
+# 出展者のデータの取り込み（下の「出展者のデータを更新する」）
+npm run import:exhibitors -- --from <書き出し先>
 ```
+
+## 出展者のデータを更新する
+
+ブースの絵と案内板の出展名は、入稿システム（`xrift-vket-hiroshima-entry`。非公開リポジトリ）で作り、書き出したものを取り込みます。
+
+```bash
+# 1. 入稿システムのリポジトリで、掲載可の応募を書き出す（出力先はリポジトリの外にする）
+npm run export -- --out ../xrift-vket-hiroshima-export
+
+# 2. このリポジトリで取り込む
+npm run import:exhibitors -- --from ../xrift-vket-hiroshima-export
+
+# 3. 見た目を確かめてから、アップロードする
+npm run dev        # http://localhost:5173/preview.html?view=camera&select=0 など
+npm test
+xrift upload world
+```
+
+取り込みが置き換えるもの:
+
+| ファイル | 内容 |
+|------|------|
+| `assets-src/exhibitors/` | 元の絵（`panels/`・`labels/`・`blank/`）と JSON。公開される `public/` には入らない |
+| `src/exhibitors/exhibitors.json` | ワールドが読む出展者のデータ。手で直さない |
+| `public/booth-atlas.webp` | ブースの絵と出展名を並べた 1 枚（4096 × 3040） |
+
+- **このリポジトリは公開です。** `exhibitors.json` に `id`・`name`・`description`・`url` 以外の項目（担当者名や Discord ID など）があれば、取り込みは止まります
+- 1 つでも誤りがあれば、何も変えずに止まり、誤りの一覧を出します
+- 出展者は 1〜32 組。番号の小さいブース（下の段の西）から 1 組ずつ入り、余ったブースは「出展者募集中」のブランクブースになります。文言は入稿システムの `src/config/event.ts` で変えます（見出しを変えたら `src/exhibitors/index.ts` の `BLANK_BOOTH_LABEL` も合わせる）
+- アトラスの画質や並べ方（`scripts/lib/boothAtlas.ts`）を変えたときは、`npm run import:exhibitors -- --from assets-src/exhibitors` で組み直せます
+
+見た目確認ページ（`preview.html`）の `view` は、`overview`（全景）・`camera`（広場のブース）・`booth`（段のブース）・`blank`（ブランクブース）・`board`（案内板）です。
 
 ## 物理設定（physics）
 

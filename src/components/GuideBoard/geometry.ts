@@ -2,20 +2,8 @@ import { type BufferGeometry, Color, Matrix4, Vector3 } from 'three'
 import { VENUE } from '../../constants'
 import { MeshBuilder, type Vec3 } from '../../utils/meshBuilder'
 import { CAMERA_BOOTH } from '../Booths/layout'
+import { BOARD_COLORS } from './colors'
 import { BOARD, MAP, PANEL, PANEL_PARTS, boardToLocal, mapPoint, mapRadii } from './layout'
-
-export const BOARD_COLORS = {
-  face: '#2A2560',
-  rim: '#EEF0F4',
-  panel: '#363078',
-  tier: '#3F398C',
-  stairs: '#5A54AA',
-  plaza: '#4C469C',
-  booth: '#EEF0F4',
-  accent: '#F2B33D',
-  track: '#1B1844',
-  leg: '#24214F',
-} as const
 
 export const LEG_X = [-0.85, 0.85] as const
 export const LEG_Z = -0.12

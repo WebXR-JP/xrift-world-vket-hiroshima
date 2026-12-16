@@ -9,6 +9,7 @@ import {
   fixedRemainingMs,
   formatRemaining,
   isInZone,
+  isSelectable,
   normalizeState,
   resolveShownBooth,
   shouldReturnToAuto,
@@ -33,6 +34,11 @@ describe('自動の番号', () => {
     expect(autoBoothIndex(t, 32)).toBe(Math.floor(t / AUTO_INTERVAL_MS) % 32)
   })
 
+  it('出展者の入っているブースだけを巡る（ブランクの番号にならない）', () => {
+    const seen = new Set(Array.from({ length: 100 }, (_, i) => autoBoothIndex(AUTO_INTERVAL_MS * i, 12)))
+    expect([...seen].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
+  })
+
   it('ブースが無いときは 0', () => {
     expect(autoBoothIndex(12345, 0)).toBe(0)
   })
@@ -50,6 +56,21 @@ describe('映す番号', () => {
     expect(normalizeState({ mode: 'fixed', boothIndex: 1.5, since: 0 }, 32)).toEqual(AUTO_STATE)
     expect(normalizeState({ mode: 'fixed', boothIndex: 3 }, 32)).toEqual(AUTO_STATE)
     expect(normalizeState({ mode: 'fixed', boothIndex: 3, since: 10 }, 32)).toEqual(fixed(3, 10))
+  })
+})
+
+describe('選べる番号', () => {
+  it('出展者の入っているブースだけ。ブランクは選べない', () => {
+    expect(isSelectable(0, 12)).toBe(true)
+    expect(isSelectable(11, 12)).toBe(true)
+    expect(isSelectable(12, 12)).toBe(false)
+    expect(isSelectable(-1, 12)).toBe(false)
+    expect(isSelectable(Number.NaN, 12)).toBe(false)
+  })
+
+  it('出展者が減ったあとに残った、ブランクの番号の固定は自動として扱う', () => {
+    expect(normalizeState(fixed(20, 10), 32)).toEqual(fixed(20, 10))
+    expect(normalizeState(fixed(20, 10), 12)).toEqual(AUTO_STATE)
   })
 })
 

@@ -1,7 +1,7 @@
 /**
  * ブースの寸法と、絵のアトラスの区画
  * 形は VDP 出展のときのプレビュー（memo/2026-12-10/vdp-booth）にそろえ、0.8 倍にする
- * アトラスは scripts/generate-textures.ts からも読むので、ここでは three など他のものを import しない
+ * アトラスは取り込みのコマンド（scripts/import-exhibitors.ts）からも読むので、ここでは three など他のものを import しない
  */
 
 const SCALE = 0.8
@@ -42,17 +42,22 @@ export const BOOTH_COLORS = {
 } as const
 
 /**
- * アトラス 2048px を、出展者 1 人分の区画（1024 × 340）で 2 列 × 6 行に分ける。
- * テクスチャを増やさずに 12 組を入れるため、看板の区画を壁の右に寄せて 1 行を低くした
+ * アトラス 1 枚（px）。上は出展者 1 組分の区画（1024 × 340）を 4 列 × 8 行、下は案内板に出す出展名の絵。
+ * 区画の絵は入稿システム（xrift-vket-hiroshima-entry）が描く。大きさと割り付けは、向こうの
+ * src/shared/boothPanel/atlas.ts と同じ値にする
  */
 export const ATLAS = {
-  size: 2048,
+  width: 4096,
+  height: 3040,
   cellW: 1024,
   cellH: 340,
-  cols: 2,
-  rows: 6,
+  cols: 4,
+  rows: 8,
 } as const
 
+export const ATLAS_LABELS = { top: 2720, w: 512, h: 80, cols: 8, rows: 4 } as const
+
+/** 入れられる区画の数（出展者の上限） */
 export const ATLAS_VARIANTS = ATLAS.cols * ATLAS.rows
 
 export type AtlasRegion = { x: number; y: number; w: number; h: number }
@@ -77,18 +82,36 @@ export const ATLAS_REGIONS = {
  */
 export const ATLAS_ICON = { cx: 86 / 396, cy: 132 / 380, r: 50 / 396 } as const
 
-/** アトラスのセル（出展者）のずらし（UV）。絵のジオメトリの UV はセル 0 を指す */
-export const atlasCellOffset = (cell: number): [number, number] => [
-  ((cell % ATLAS.cols) * ATLAS.cellW) / ATLAS.size,
-  -(Math.floor(cell / ATLAS.cols) * ATLAS.cellH) / ATLAS.size,
-]
+/** セルの範囲（アトラスの中の px） */
+export const atlasCellRegion = (cell: number): AtlasRegion => ({
+  x: (cell % ATLAS.cols) * ATLAS.cellW,
+  y: Math.floor(cell / ATLAS.cols) * ATLAS.cellH,
+  w: ATLAS.cellW,
+  h: ATLAS.cellH,
+})
 
-/** セル 0 の中のアイコンの円の中心と半径（UV） */
-export const atlasIconUv = (): { u: number; v: number; r: number } => {
+/** 出展者の番号の、出展名の絵の範囲（アトラスの中の px） */
+export const atlasLabelRegion = (exhibitorIndex: number): AtlasRegion => ({
+  x: (exhibitorIndex % ATLAS_LABELS.cols) * ATLAS_LABELS.w,
+  y: ATLAS_LABELS.top + Math.floor(exhibitorIndex / ATLAS_LABELS.cols) * ATLAS_LABELS.h,
+  w: ATLAS_LABELS.w,
+  h: ATLAS_LABELS.h,
+})
+
+/** アトラスのセルのずらし（UV）。絵のジオメトリの UV はセル 0 を指す */
+export const atlasCellOffset = (cell: number): [number, number] => {
+  const { x, y } = atlasCellRegion(cell)
+  return [x / ATLAS.width, -y / ATLAS.height]
+}
+
+/** セル 0 の中のアイコンの円の中心と半径（UV）。アトラスの縦横が違うので、半径も縦と横で違う */
+export const atlasIconUv = (): { u: number; v: number; ru: number; rv: number } => {
   const R = ATLAS_REGIONS.right
+  const r = ATLAS_ICON.r * R.w
   return {
-    u: (R.x + ATLAS_ICON.cx * R.w) / ATLAS.size,
-    v: 1 - (R.y + ATLAS_ICON.cy * R.h) / ATLAS.size,
-    r: (ATLAS_ICON.r * R.w) / ATLAS.size,
+    u: (R.x + ATLAS_ICON.cx * R.w) / ATLAS.width,
+    v: 1 - (R.y + ATLAS_ICON.cy * R.h) / ATLAS.height,
+    ru: r / ATLAS.width,
+    rv: r / ATLAS.height,
   }
 }

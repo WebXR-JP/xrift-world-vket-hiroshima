@@ -22,7 +22,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "generate:textures": "tsx scripts/generate-textures.ts"
+    "generate:textures": "tsx scripts/generate-textures.ts",
+    "import:exhibitors": "tsx scripts/import-exhibitors.ts"
   },
   "peerDependencies": {
     "@react-three/drei": "^10.7.3",
@@ -38,7 +39,6 @@
     "@react-three/fiber": "^9.5.0",
     "@react-three/rapier": "^2.2.0",
     "@react-three/uikit": "^1.0.64",
-    "@types/pngjs": "^6.0.5",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@types/three": "^0.183.1",
@@ -46,7 +46,6 @@
     "@vitejs/plugin-react": "^5.1.4",
     "@xrift/sdk": "^0.2.1",
     "baseline-browser-mapping": "^2.10.0",
-    "pngjs": "^7.0.0",
     "react": "~19.2.8",
     "react-dom": "~19.2.8",
     "sharp": "^0.35.6",

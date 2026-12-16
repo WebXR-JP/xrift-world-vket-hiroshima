@@ -2,7 +2,6 @@ import { useFrame } from '@react-three/fiber'
 import { Container, Text } from '@react-three/uikit'
 import { useDefaultFont } from '@xrift/world-components'
 import { useRef, useState } from 'react'
-import { exhibitorForBooth } from '../../../../exhibitors'
 import { EXHIBIT_BOOTHS } from '../../../Booths/layout'
 import { useShowcase } from '../../../Showcase'
 import { boothLabel, statusText } from '../../../Showcase/utils'
@@ -17,7 +16,10 @@ const panelWidth = PANEL.right - PANEL.left
 const [plazaU, plazaV] = mapPoint(0, 0)
 const { button } = PANEL_PARTS
 
-/** 板の文字（UIKit）。1 単位 = 1cm で、板の左上を原点に置く */
+/**
+ * 板の文字（UIKit）。1 単位 = 1cm で、板の左上を原点に置く。
+ * 出展名だけは、フォントに無い字が来てもよいように絵で出す（BoardName）
+ */
 export const BoardTexts = () => {
   const fontFamilies = useDefaultFont(['ja'])
   const { state, shownBooth, zoneOccupied, now } = useShowcase()
@@ -33,7 +35,6 @@ export const BoardTexts = () => {
   })
 
   if (!fontFamilies) return null
-  const exhibitor = exhibitorForBooth(shownBooth)
   const fixed = state.mode === 'fixed'
 
   return (
@@ -73,18 +74,6 @@ export const BoardTexts = () => {
         color={SUB}
       >
         いま映しているブース
-      </Text>
-      <Text
-        positionType="absolute"
-        positionLeft={PANEL.left + 2}
-        positionTop={66.5}
-        width={panelWidth - 4}
-        textAlign="center"
-        fontFamily="ja"
-        fontSize={5.8}
-        color={WHITE}
-      >
-        {exhibitor.name}
       </Text>
       <Text
         positionType="absolute"

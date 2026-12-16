@@ -1,14 +1,16 @@
 import { useFrame } from '@react-three/fiber'
 import { useInstanceState, useServerClock, useUsers } from '@xrift/world-components'
 import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
+import { EXHIBITORS } from '../../exhibitors'
 import { EXHIBIT_BOOTHS } from '../Booths/layout'
 import { SHOWCASE_STATE_ID, ZONE_CHECK_INTERVAL_MS } from './constants'
 import { ShowcaseContext, type ShowcaseValue } from './context'
-import { AUTO_STATE, type ShowcaseState, anyoneInZone, autoBoothIndex, normalizeState, shouldReturnToAuto, toVenueLocal } from './utils'
+import { AUTO_STATE, type ShowcaseState, anyoneInZone, autoBoothIndex, isSelectable, normalizeState, shouldReturnToAuto, toVenueLocal } from './utils'
 
 export { useShowcase } from './context'
 
-const COUNT = EXHIBIT_BOOTHS.length
+/** 映せるブースの数。出展者は番号の小さいブースから入るので、これより後ろはブランクブース */
+const COUNT = Math.min(EXHIBITORS.length, EXHIBIT_BOOTHS.length)
 
 type Props = {
   /** World に渡した position・scale（アバターの位置を会場の座標へ戻すため） */
@@ -58,7 +60,7 @@ export const ShowcaseProvider = ({ origin, scale, children }: Props) => {
 
   const select = useCallback(
     (boothIndex: number) => {
-      if (boothIndex < 0 || boothIndex >= COUNT) return
+      if (!isSelectable(boothIndex, COUNT)) return
       setState({ mode: 'fixed', boothIndex, since: now() })
     },
     [setState, now],

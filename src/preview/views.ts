@@ -1,9 +1,10 @@
 import { BOOTH_COUNTS } from '../constants'
 import { transformY } from '../utils/colliderBox'
-import { computeBoothLayout } from '../components/Booths/layout'
+import { type BoothPlacement, EXHIBIT_BOOTHS, computeBoothLayout } from '../components/Booths/layout'
 import { BOARD, boardYaw } from '../components/GuideBoard/layout'
+import { exhibitorIndexForBooth } from '../exhibitors'
 
-export type PreviewViewName = 'overview' | 'camera' | 'booth' | 'board'
+export type PreviewViewName = 'overview' | 'camera' | 'booth' | 'blank' | 'board'
 
 export type PreviewView = {
   name: PreviewViewName
@@ -14,17 +15,26 @@ export type PreviewView = {
   aspect: number
 }
 
+/** ブースを、VDP のプレビューと同じく正面やや上から見る */
+const lookAtBooth = (name: PreviewViewName, booth: BoothPlacement): PreviewView => ({
+  name,
+  position: transformY([0, 3.0, 9.4], booth.position, booth.rotationY),
+  target: transformY([0, 1.35, -0.3], booth.position, booth.rotationY),
+  fov: 45,
+  aspect: 1400 / 900,
+})
+
 const boothView = (): PreviewView => {
-  // 1 段目の東側の最初のブースを、VDP のプレビューと同じく正面やや上から見る
+  // 1 段目の東側の最初のブース
   const booth = computeBoothLayout(BOOTH_COUNTS).find((p) => p.tier === 0 && p.position[0] > 0)
   if (!booth) throw new Error('1 段目のブースが見つからない')
-  return {
-    name: 'booth',
-    position: transformY([0, 3.0, 9.4], booth.position, booth.rotationY),
-    target: transformY([0, 1.35, -0.3], booth.position, booth.rotationY),
-    fov: 45,
-    aspect: 1400 / 900,
-  }
+  return lookAtBooth('booth', booth)
+}
+
+/** 最初のブランクブース。出展者で埋まっているときは、出展ブースを見る */
+const blankView = (): PreviewView => {
+  const booth = EXHIBIT_BOOTHS.find((_, i) => exhibitorIndexForBooth(i) === null)
+  return booth ? lookAtBooth('blank', booth) : boothView()
 }
 
 /** 案内板を正面から、立った人の目の高さで見る */
@@ -43,6 +53,8 @@ export const resolvePreviewView = (name: string | null): PreviewView => {
       return { name: 'camera', position: [0, 1.6, 7.6], target: [0, 2.2, -1], fov: 46, aspect: 16 / 9 }
     case 'booth':
       return boothView()
+    case 'blank':
+      return blankView()
     case 'board':
       return boardView()
     default:

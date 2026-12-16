@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { EXHIBIT_BOOTHS } from '../../components/Booths/layout'
+import { EXHIBITORS } from '../../exhibitors'
 import { resolvePreviewView } from '../views'
 
 describe('resolvePreviewView', () => {
@@ -19,6 +21,12 @@ describe('resolvePreviewView', () => {
   it('ブースの絵は 1 段目のブースの前から見る', () => {
     const v = resolvePreviewView('booth')
     expect(v.position[1]).toBeGreaterThan(1.5)
+    expect(Math.hypot(v.target[0], v.target[2])).toBeGreaterThan(12)
+  })
+
+  it('ブランクの絵も段の上のブースを見る（出展者で埋まっていれば出展ブース）', () => {
+    const v = resolvePreviewView('blank')
+    expect(v.name).toBe(EXHIBITORS.length < EXHIBIT_BOOTHS.length ? 'blank' : 'booth')
     expect(Math.hypot(v.target[0], v.target[2])).toBeGreaterThan(12)
   })
 })

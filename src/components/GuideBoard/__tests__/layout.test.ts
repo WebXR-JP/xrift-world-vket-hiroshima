@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { ATLAS_LABELS } from '../../Booths/constants'
 import { EXHIBIT_BOOTHS } from '../../Booths/layout'
-import { BOARD, ICON_DIAMETER, PANEL, boardIconPosition, boardToLocal, boardYaw, mapRadii } from '../layout'
+import { BOARD, ICON_DIAMETER, PANEL, PANEL_PARTS, boardIconPosition, boardToLocal, boardYaw, mapRadii } from '../layout'
 
 const icons = EXHIBIT_BOOTHS.map(boardIconPosition)
 
@@ -41,6 +42,16 @@ describe('案内板の上のアイコンの位置', () => {
     const [u0, v0] = boardIconPosition({ position: [0, 0, 0] })
     expect(vNorth).toBeLessThan(v0)
     expect(uEast).toBeGreaterThan(u0)
+  })
+})
+
+describe('出展名の絵', () => {
+  it('右の欄の中で、大きなアイコンの下にあり、アトラスの絵と同じ縦横比', () => {
+    const { name, bigIcon } = PANEL_PARTS
+    expect(name.left).toBeGreaterThan(PANEL.left)
+    expect(name.left + name.width).toBeLessThan(PANEL.right)
+    expect(name.top).toBeGreaterThanOrEqual(bigIcon.v + bigIcon.diameter / 2)
+    expect(name.width / name.height).toBeCloseTo(ATLAS_LABELS.w / ATLAS_LABELS.h)
   })
 })
 

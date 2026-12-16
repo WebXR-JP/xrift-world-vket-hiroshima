@@ -1,11 +1,9 @@
 /**
  * テクスチャを作るための小さな描画ライブラリ（依存なし）
- * 形は符号付き距離（SDF）で描き、縁を 1px でなめらかにする
  */
 import { deflateSync } from 'node:zlib'
 
 export type RGB = [number, number, number]
-export type Sdf = (x: number, y: number) => number
 
 export const hex = (h: string): RGB => {
   const n = Number.parseInt(h.replace('#', ''), 16)
@@ -26,11 +24,6 @@ export class Raster {
     this.data = new Float32Array(width * height * 3)
   }
 
-  get(x: number, y: number): RGB {
-    const i = (y * this.width + x) * 3
-    return [this.data[i], this.data[i + 1], this.data[i + 2]]
-  }
-
   set(x: number, y: number, c: RGB): void {
     const i = (y * this.width + x) * 3
     this.data[i] = c[0]
@@ -38,34 +31,11 @@ export class Raster {
     this.data[i + 2] = c[2]
   }
 
-  blend(x: number, y: number, c: RGB, a: number): void {
-    if (x < 0 || y < 0 || x >= this.width || y >= this.height || a <= 0) return
-    const i = (y * this.width + x) * 3
-    const k = Math.min(1, a)
-    this.data[i] += (c[0] - this.data[i]) * k
-    this.data[i + 1] += (c[1] - this.data[i + 1]) * k
-    this.data[i + 2] += (c[2] - this.data[i + 2]) * k
-  }
-
   /** 範囲 [x0,x1)×[y0,y1) を関数で塗る */
   paint(x0: number, y0: number, x1: number, y1: number, fn: (x: number, y: number) => RGB): void {
     for (let y = Math.max(0, Math.floor(y0)); y < Math.min(this.height, Math.ceil(y1)); y++) {
       for (let x = Math.max(0, Math.floor(x0)); x < Math.min(this.width, Math.ceil(x1)); x++) {
         this.set(x, y, fn(x + 0.5, y + 0.5))
-      }
-    }
-  }
-
-  /** SDF の形を塗る。bounds は描く範囲（px） */
-  shape(bounds: [number, number, number, number], sdf: Sdf, color: RGB | ((x: number, y: number) => RGB), alpha = 1): void {
-    const [x0, y0, x1, y1] = bounds
-    for (let y = Math.max(0, Math.floor(y0) - 1); y < Math.min(this.height, Math.ceil(y1) + 1); y++) {
-      for (let x = Math.max(0, Math.floor(x0) - 1); x < Math.min(this.width, Math.ceil(x1) + 1); x++) {
-        const px = x + 0.5
-        const py = y + 0.5
-        const a = Math.min(1, Math.max(0, 0.5 - sdf(px, py)))
-        if (a <= 0) continue
-        this.blend(x, y, typeof color === 'function' ? color(px, py) : color, a * alpha)
       }
     }
   }
@@ -113,55 +83,6 @@ const chunk = (type: string, data: Buffer): Buffer => {
   crc.writeUInt32BE(crc32(body))
   return Buffer.concat([len, body, crc])
 }
-
-// ---- SDF ----
-
-export const sdRect =
-  (cx: number, cy: number, hw: number, hh: number, r = 0): Sdf =>
-  (x, y) => {
-    const qx = Math.abs(x - cx) - hw + r
-    const qy = Math.abs(y - cy) - hh + r
-    return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r
-  }
-
-export const sdCircle =
-  (cx: number, cy: number, r: number): Sdf =>
-  (x, y) =>
-    Math.hypot(x - cx, y - cy) - r
-
-export const sdRing =
-  (cx: number, cy: number, r: number, w: number): Sdf =>
-  (x, y) =>
-    Math.abs(Math.hypot(x - cx, y - cy) - r) - w / 2
-
-export const sdSegment =
-  (ax: number, ay: number, bx: number, by: number, w: number): Sdf =>
-  (x, y) => {
-    const px = x - ax
-    const py = y - ay
-    const dx = bx - ax
-    const dy = by - ay
-    const t = Math.max(0, Math.min(1, (px * dx + py * dy) / (dx * dx + dy * dy)))
-    return Math.hypot(px - dx * t, py - dy * t) - w / 2
-  }
-
-/** 凸多角形（頂点の向きは問わない） */
-export const sdConvex = (pts: [number, number][]): Sdf => {
-  const n = pts.length
-  const area = pts.reduce((s, [x, y], i) => s + x * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * y, 0)
-  const sign = area > 0 ? 1 : -1
-  const edges = pts.map(([x0, y0], i) => {
-    const [x1, y1] = pts[(i + 1) % n]
-    const len = Math.hypot(x1 - x0, y1 - y0)
-    return { x0, y0, nx: ((y1 - y0) / len) * sign, ny: (-(x1 - x0) / len) * sign }
-  })
-  return (x, y) => Math.max(...edges.map((e) => (x - e.x0) * e.nx + (y - e.y0) * e.ny))
-}
-
-export const union =
-  (...fs: Sdf[]): Sdf =>
-  (x, y) =>
-    Math.min(...fs.map((f) => f(x, y)))
 
 export const createRandom = (seed: number): (() => number) => {
   let a = seed >>> 0

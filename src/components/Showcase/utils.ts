@@ -9,6 +9,10 @@ type Zone = { x: number; z: number; radius: number }
 
 const mod = (a: number, n: number) => ((a % n) + n) % n
 
+/** 広場に映せる番号か。count は出展者の入っているブースの数（それより後ろはブランクブース） */
+export const isSelectable = (boothIndex: unknown, count: number): boolean =>
+  Number.isInteger(boothIndex) && (boothIndex as number) >= 0 && (boothIndex as number) < count
+
 /** 自動のときの番号。サーバー時刻だけで決まるので、送らなくても全員（あとから入った人も）同じになる */
 export const autoBoothIndex = (now: number, count: number, interval = AUTO_INTERVAL_MS): number =>
   count > 0 ? mod(Math.floor(now / interval), count) : 0
@@ -16,13 +20,16 @@ export const autoBoothIndex = (now: number, count: number, interval = AUTO_INTER
 /** 自動のとき、いまの番号が替わるまでの割合（1 → 0） */
 export const autoRemainingRatio = (now: number, interval = AUTO_INTERVAL_MS): number => 1 - mod(now, interval) / interval
 
-/** 他の端末から届いた値を、壊れていても使える形に直す（知らない形は自動として扱う） */
+/**
+ * 他の端末から届いた値を、壊れていても使える形に直す（知らない形は自動として扱う）。
+ * 出展者が減ったあとに残った、いまはブランクのブースの番号も自動にする
+ */
 export const normalizeState = (raw: unknown, count: number): ShowcaseState => {
   if (!raw || typeof raw !== 'object') return AUTO_STATE
   const s = raw as Partial<{ mode: string; boothIndex: number; since: number }>
   if (s.mode !== 'fixed') return AUTO_STATE
   const { boothIndex, since } = s
-  if (!Number.isInteger(boothIndex) || boothIndex === undefined || boothIndex < 0 || boothIndex >= count) return AUTO_STATE
+  if (boothIndex === undefined || !isSelectable(boothIndex, count)) return AUTO_STATE
   if (typeof since !== 'number' || !Number.isFinite(since)) return AUTO_STATE
   return { mode: 'fixed', boothIndex, since }
 }

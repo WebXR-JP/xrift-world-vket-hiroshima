@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { Color, type InstancedMesh, Matrix4, MeshBasicMaterial, PlaneGeometry } from 'three'
 import { useShowcase } from '../../../Showcase'
 import { statusRatio } from '../../../Showcase/utils'
-import { BOARD_COLORS } from '../../geometry'
+import { BOARD_COLORS } from '../../colors'
 import { PANEL_PARTS, boardToLocal } from '../../layout'
 
 const BAR = 0
