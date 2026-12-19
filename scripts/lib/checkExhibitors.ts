@@ -2,7 +2,10 @@ import { ATLAS_VARIANTS } from '../../src/components/Booths/constants.ts'
 import type { Exhibitor } from '../../src/exhibitors/index.ts'
 
 /** 公開してよい項目。ワールドは公開リポジトリなので、これ以外が混ざっていたら取り込まない */
-const PUBLIC_KEYS = ['id', 'name', 'description', 'url'] as const satisfies readonly (keyof Exhibitor)[]
+const PUBLIC_KEYS = ['id', 'name', 'description', 'url', 'shortUrl'] as const satisfies readonly (keyof Exhibitor)[]
+
+/** 現地の QR に入れる転送 URL の上限。これより長いと QR の点が細かくなり、スクリーン越しに読みにくくなる */
+export const SHORT_URL_MAX = 80
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
@@ -16,11 +19,16 @@ const checkOne = (item: unknown, at: string): string[] => {
     const v = item[key]
     if (typeof v !== 'string' || v.trim() === '') errors.push(`${at}: ${key} がありません`)
   }
+  if (!('shortUrl' in item)) errors.push(`${at}: 入稿システムの書き出しが古いので、書き出し直してください`)
   if (typeof item.id === 'string' && item.id !== '' && !/^[A-Za-z0-9-]+$/.test(item.id)) {
     errors.push(`${at}: id に使えるのは英数字とハイフンだけです`)
   }
   if (typeof item.url === 'string' && item.url !== '' && !item.url.startsWith('https://')) {
     errors.push(`${at}: url が https:// で始まっていません`)
+  }
+  if (typeof item.shortUrl === 'string' && item.shortUrl !== '') {
+    if (!item.shortUrl.startsWith('https://')) errors.push(`${at}: shortUrl が https:// で始まっていません`)
+    if (item.shortUrl.length > SHORT_URL_MAX) errors.push(`${at}: shortUrl が ${SHORT_URL_MAX} 字を超えています`)
   }
   return errors
 }
@@ -36,7 +44,13 @@ export const checkExhibitors = (data: unknown): { exhibitors: Exhibitor[]; error
   if (new Set(ids).size !== ids.length) errors.push('exhibitors.json: id が重なっています')
   if (errors.length > 0) return { exhibitors: [], errors }
   return {
-    exhibitors: (data as Exhibitor[]).map(({ id, name, description, url }) => ({ id, name, description, url })),
+    exhibitors: (data as Exhibitor[]).map(({ id, name, description, url, shortUrl }) => ({
+      id,
+      name,
+      description,
+      url,
+      shortUrl,
+    })),
     errors: [],
   }
 }

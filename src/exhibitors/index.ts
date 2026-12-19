@@ -5,7 +5,10 @@ export type Exhibitor = {
   id: string
   name: string
   description: string
+  /** 机の「サイトを見る」が開く出展者の URL */
   url: string
+  /** 広場のブースの QR に入れる、入稿システムの短い転送 URL（長い URL でも QR を細かくしないため） */
+  shortUrl: string
 }
 
 export const EXHIBITORS: readonly Exhibitor[] = exhibitors

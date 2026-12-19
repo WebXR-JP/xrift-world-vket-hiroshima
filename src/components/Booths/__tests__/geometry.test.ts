@@ -5,12 +5,14 @@ import {
   ATLAS,
   ATLAS_ICON,
   ATLAS_LABELS,
+  ATLAS_QR,
   ATLAS_REGIONS,
   ATLAS_VARIANTS,
   atlasCellOffset,
   atlasCellRegion,
   atlasIconUv,
   atlasLabelRegion,
+  atlasQrRegion,
 } from '../constants'
 import { buildBoothStructureGeometry, regionUvs } from '../geometry'
 
@@ -38,15 +40,20 @@ describe('アトラス', () => {
     expect(tr).toEqual([ATLAS.cellW / ATLAS.width, 1])
   })
 
-  it('区画 32 個と出展名の絵 32 枚が、重ならずにちょうど収まる', () => {
-    expect(ATLAS_VARIANTS).toBe(32)
-    expect(ATLAS_LABELS.cols * ATLAS_LABELS.rows).toBe(ATLAS_VARIANTS)
+  it('区画（ブランク 1 つを含む）・QR・出展名の絵が、出展者 26 組分、重ならずに収まる', () => {
+    expect(ATLAS_VARIANTS).toBe(26)
+    expect(ATLAS.cols * ATLAS.rows).toBeGreaterThanOrEqual(ATLAS_VARIANTS)
+    expect(ATLAS_QR.cols * ATLAS_QR.rows).toBeGreaterThanOrEqual(ATLAS_VARIANTS)
+    expect(ATLAS_LABELS.cols * ATLAS_LABELS.rows).toBeGreaterThanOrEqual(ATLAS_VARIANTS)
     expect(ATLAS.cols * ATLAS.cellW).toBe(ATLAS.width)
-    expect(ATLAS.rows * ATLAS.cellH).toBe(ATLAS_LABELS.top)
+    expect(ATLAS.rows * ATLAS.cellH).toBe(ATLAS_QR.top)
+    expect(ATLAS_QR.cols * ATLAS_QR.size).toBeLessThanOrEqual(ATLAS.width)
+    expect(ATLAS_QR.top + ATLAS_QR.rows * ATLAS_QR.size).toBe(ATLAS_LABELS.top)
     expect(ATLAS_LABELS.cols * ATLAS_LABELS.w).toBe(ATLAS.width)
     expect(ATLAS_LABELS.top + ATLAS_LABELS.rows * ATLAS_LABELS.h).toBe(ATLAS.height)
-    expect(atlasCellRegion(31)).toMatchObject({ x: 3072, y: 7 * 472 })
-    expect(atlasLabelRegion(31)).toEqual({ x: 3584, y: 4016, w: 512, h: 80 })
+    expect(atlasCellRegion(ATLAS_VARIANTS - 1)).toMatchObject({ x: 1024, y: 6 * 472 })
+    expect(atlasQrRegion(ATLAS_VARIANTS - 1)).toEqual({ x: 12 * 236, y: 3304 + 236, w: 236, h: 236 })
+    expect(atlasLabelRegion(ATLAS_VARIANTS - 1)).toEqual({ x: 512, y: 4016, w: 512, h: 80 })
   })
 
   it('セル 0 の UV にずらしを足すと、そのセルの UV になる', () => {

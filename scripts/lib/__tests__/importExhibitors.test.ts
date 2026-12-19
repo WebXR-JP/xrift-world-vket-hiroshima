@@ -23,7 +23,13 @@ const put = (path: string, data: string | Buffer) => {
 }
 
 const items = (n: number): Item[] =>
-  Array.from({ length: n }, (_, i) => ({ id: `ex-${i}`, name: `出展 ${i}`, description: '紹介', url: 'https://example.com' }))
+  Array.from({ length: n }, (_, i) => ({
+    id: `ex-${i}`,
+    name: `出展 ${i}`,
+    description: '紹介',
+    url: 'https://example.com',
+    shortUrl: `https://entry.example.com/go/ex-${i}`,
+  }))
 
 const writeExport = (list: Item[]) => {
   put(join(from, 'exhibitors.json'), JSON.stringify(list))
@@ -97,6 +103,17 @@ describe('出展データの取り込み', () => {
   it.each<[string, () => void, string]>([
     ['余分な項目がある', () => writeExport([{ ...items(1)[0], contactName: '秘密の担当者' }]), 'contactName'],
     ['0 組', () => writeExport([]), '1 組もありません'],
+    [
+      'shortUrl が無い（古い書き出し）',
+      () => writeExport([{ ...items(1)[0], shortUrl: undefined }]),
+      '書き出しが古い',
+    ],
+    ['shortUrl が http://', () => writeExport([{ ...items(1)[0], shortUrl: 'http://localhost:8799/go/ex-0' }]), 'https://'],
+    [
+      'shortUrl が 81 字',
+      () => writeExport([{ ...items(1)[0], shortUrl: `https://example.com/${'a'.repeat(61)}` }]),
+      '80 字',
+    ],
     ['33 組ある', () => writeExport(items(33)), '33 組'],
     ['区画の絵が無い', () => (writeExport(items(2)), rmSync(join(from, 'panels/ex-1.png'))), 'panels/ex-1.png'],
     ['名前の絵が無い', () => (writeExport(items(2)), rmSync(join(from, 'labels/ex-1.png'))), 'labels/ex-1.png'],

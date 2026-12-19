@@ -6,8 +6,8 @@ import { BOARD, ICON_DIAMETER, PANEL, PANEL_PARTS, boardIconPosition, boardToLoc
 const icons = EXHIBIT_BOOTHS.map(boardIconPosition)
 
 describe('案内板の上のアイコンの位置', () => {
-  it('32 個とも、縁の内側で右の欄より左にある', () => {
-    expect(icons).toHaveLength(32)
+  it('26 個とも、縁の内側で右の欄より左にある', () => {
+    expect(icons).toHaveLength(26)
     const r = ICON_DIAMETER / 2
     for (const [u, v] of icons) {
       expect(u - r).toBeGreaterThanOrEqual(BOARD.rim)

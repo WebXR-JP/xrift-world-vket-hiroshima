@@ -4,7 +4,7 @@ import { atlasCellOffset, atlasIconUv } from '../Booths/constants'
 import { EXHIBIT_BOOTHS } from '../Booths/layout'
 import { BLANK_SCALE, ICON_DIAMETER, PANEL_PARTS, SELECTED_SCALE, boardIconPosition, boardToLocal } from './layout'
 
-/** 段のブース 32 個のアイコンと、右の欄の大きなアイコン 1 個 */
+/** 段のブースのアイコンと、右の欄の大きなアイコン 1 個 */
 export const ICON_COUNT = EXHIBIT_BOOTHS.length + 1
 export const BIG_ICON = EXHIBIT_BOOTHS.length
 export const ICON_RADIUS = ICON_DIAMETER / 200

@@ -7,6 +7,7 @@ import { buildBackdropGeometry, buildBookGeometry, buildGoodsGeometry, buildPopG
 import { buildClothGeometry } from './cloth'
 import { BoothInstances } from './components/BoothInstances'
 import { BoothLinks } from './components/BoothLinks'
+import { QrStand } from './components/QrStand'
 import { boothDresses, boothInstanceSets } from './dressing'
 import { buildBoothStructureGeometry } from './geometry'
 import { CAMERA_BOOTH, EXHIBIT_BOOTHS } from './layout'
@@ -25,6 +26,7 @@ const buildGeometries = () => ({
 
 /**
  * 出展ブースとカメラゾーンのブース 1 個。部品（構造・背景画像・布・本・小物・ポップ）ごとに InstancedMesh 1 つで描く。
+ * カメラゾーンのブースにだけ、映している出展者のページの QR の案内板を添える。
  * 構造は光と焼き込みの影を受け、絵を貼るものは光を受けない（絵が日陰で沈まないように）
  */
 export const Booths = () => {
@@ -58,6 +60,7 @@ export const Booths = () => {
       <BoothInstances geometry={geometries.goods} material={art} set={sets.goods} atlas />
       <BoothInstances geometry={geometries.pop} material={art} set={sets.pop} atlas />
       <BoothLinks placements={PLACEMENTS} />
+      <QrStand material={lit} />
     </>
   )
 }

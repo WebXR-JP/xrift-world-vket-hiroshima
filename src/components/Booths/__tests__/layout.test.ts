@@ -7,10 +7,20 @@ describe('ブースの数と並び', () => {
   const rows = defaultTierRows()
   const layout = computeBoothLayout(BOOTH_COUNTS)
 
-  it('段ごとの数は 8・10・14 に固定（32 個）', () => {
-    expect(BOOTH_COUNTS).toEqual([8, 10, 14])
-    expect(layout).toHaveLength(32)
-    expect(VENUE.tiers.map((_, t) => layout.filter((p) => p.tier === t).length)).toEqual([8, 10, 14])
+  it('段ごとの数は 6・8・12 に固定（26 個）', () => {
+    expect(BOOTH_COUNTS).toEqual([6, 8, 12])
+    expect(layout).toHaveLength(26)
+    expect(VENUE.tiers.map((_, t) => layout.filter((p) => p.tier === t).length)).toEqual([6, 8, 12])
+  })
+
+  it('左右とも、階段の脇から段の端まで等しい間隔で広げる', () => {
+    VENUE.tiers.forEach((_, tier) => {
+      const angles = layout.filter((p) => p.tier === tier).map((p) => Math.atan2(p.position[0], -p.position[2]))
+      const east = angles.filter((a) => a > 0)
+      expect(east[0]).toBeCloseTo(rows[tier].minAngle)
+      expect(east[east.length - 1]).toBeCloseTo(rows[tier].maxAngle)
+      for (let i = 2; i < east.length; i++) expect(east[i] - east[i - 1]).toBeCloseTo(east[1] - east[0])
+    })
   })
 
   it('数を固定しないときも、段の弧から 30 個ほど並べられる', () => {

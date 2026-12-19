@@ -5,14 +5,14 @@ import { EXHIBITORS, atlasCellForBooth, exhibitorForBooth, exhibitorIndexForBoot
 
 // 取り込むたびに組数と中身が変わるので、特定の組数を前提にしない
 describe('取り込んだ出展者のデータ', () => {
-  it('1〜32 組で、ID は重ならない', () => {
+  it('1〜26 組で、ID は重ならない', () => {
     expect(EXHIBITORS.length).toBeGreaterThanOrEqual(1)
     expect(EXHIBITORS.length).toBeLessThanOrEqual(ATLAS_VARIANTS)
     expect(new Set(EXHIBITORS.map((e) => e.id)).size).toBe(EXHIBITORS.length)
   })
 
-  it('公開する 4 項目のほかは入っていない（担当者名・Discord ID を公開リポジトリに入れない）', () => {
-    for (const e of EXHIBITORS) expect(Object.keys(e).sort()).toEqual(['description', 'id', 'name', 'url'])
+  it('公開する 5 項目のほかは入っていない（担当者名・Discord ID を公開リポジトリに入れない）', () => {
+    for (const e of EXHIBITORS) expect(Object.keys(e).sort()).toEqual(['description', 'id', 'name', 'shortUrl', 'url'])
   })
 
   it('出展者の上限とブースの数が同じ', () => {
@@ -25,17 +25,17 @@ describe('ブースと出展者の対応', () => {
     expect(exhibitorIndexForBooth(0, 12)).toBe(0)
     expect(exhibitorIndexForBooth(11, 12)).toBe(11)
     expect(exhibitorIndexForBooth(12, 12)).toBeNull()
-    expect(exhibitorIndexForBooth(31, 12)).toBeNull()
+    expect(exhibitorIndexForBooth(25, 12)).toBeNull()
     expect(exhibitorIndexForBooth(-1, 12)).toBeNull()
     expect(exhibitorForBooth(0)).toBe(EXHIBITORS[0])
     expect(exhibitorForBooth(ATLAS_VARIANTS)).toBeNull()
   })
 
   it.each([
-    [1, 31],
-    [12, 20],
-    [31, 1],
-    [32, 0],
+    [1, 25],
+    [12, 14],
+    [25, 1],
+    [26, 0],
   ])('%i 組ならブランクは %i 個で、どのセルもアトラスに収まる', (count, blanks) => {
     const cells = EXHIBIT_BOOTHS.map((_, i) => atlasCellForBooth(i, count))
     expect(cells.filter((c) => c === count)).toHaveLength(blanks)

@@ -62,9 +62,9 @@ export const BOOTH_GAP = 1.2
 
 /**
  * 段ごとのブースの数（内側から）。null なら段の弧と間隔から決めるが、ブースの幅を変えると数が変わってしまうので、
- * 出展の枠（32）に合わせて固定する
+ * 出展の枠（26）に合わせて固定する。各段の左右の端を 1 つずつ減らして、ブースの間隔を空けた
  */
-export const BOOTH_COUNTS: readonly number[] | null = [8, 10, 14]
+export const BOOTH_COUNTS: readonly number[] | null = [6, 8, 12]
 
 /** 太陽の位置（向き）。南の海側の上から。段とブースの正面（南向き）を明るくする */
 export const SUN_POSITION: [number, number, number] = [-48, 58, 48]

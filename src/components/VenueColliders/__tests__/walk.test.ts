@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { BOOTH_COUNTS, SIDE_PATH, SPAWN, VENUE, polar } from '../../../constants'
 import { computeBoothColliderBoxes } from '../../Booths/colliders'
 import { CAMERA_BOOTH, computeBoothLayout } from '../../Booths/layout'
+import { qrStandColliderBox } from '../../Booths/qrStand'
 import { sidePathPoint, tierLanding } from '../../Venue/sidePath'
 import { boothCorners } from '../../Booths/shape'
 import { tableArea } from '../../Booths/table'
@@ -28,6 +29,7 @@ const setup = () => {
     ...computeFenceBoxes(),
     PIER_DECK_BOX,
     ...[...computeBoothLayout(BOOTH_COUNTS), CAMERA_BOOTH].flatMap(computeBoothColliderBoxes),
+    qrStandColliderBox(),
   ]
   for (const b of boxes) {
     const half = b.rotationY / 2

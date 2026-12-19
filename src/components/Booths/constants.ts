@@ -51,7 +51,8 @@ export const BOOTH_COLORS = {
 } as const
 
 /**
- * アトラス 1 枚（px）。上は出展者 1 組分の区画（1024 × 472）を 4 列 × 8 行、下は案内板に出す出展名の絵。
+ * アトラス 1 枚（px）。上は出展者 1 組分の区画（1024 × 472）を 4 列 × 7 行、その下に広場のブースの QR、
+ * 一番下に案内板に出す出展名の絵。
  * 区画の絵は入稿システム（xrift-vket-hiroshima-entry）が描く。大きさと割り付けは、向こうの
  * src/shared/boothPanel/atlas.ts と同じ値にする
  */
@@ -61,13 +62,19 @@ export const ATLAS = {
   cellW: 1024,
   cellH: 472,
   cols: 4,
-  rows: 8,
+  rows: 7,
 } as const
 
 export const ATLAS_LABELS = { top: 3776, w: 512, h: 80, cols: 8, rows: 4 } as const
 
-/** 入れられる区画の数（出展者の上限） */
-export const ATLAS_VARIANTS = ATLAS.cols * ATLAS.rows
+/** 出展者の上限（段のブースの数）。区画はこれより多く取ってあり、出展者が足りないときはブランクブースの絵を 1 つ足す */
+export const ATLAS_VARIANTS = 26
+
+/**
+ * 広場のブースの案内板に出す、出展者の URL の QR（1 組 236 × 236）。13 列 × 2 行。
+ * 取り込みのコマンドが描く。QR の点は quiet の内側に広げ、外側は白い余白（隣の絵がにじまないように）
+ */
+export const ATLAS_QR = { top: 3304, size: 236, quiet: 16, cols: 13, rows: 2 } as const
 
 export type AtlasRegion = { x: number; y: number; w: number; h: number }
 
@@ -109,6 +116,14 @@ export const atlasLabelRegion = (exhibitorIndex: number): AtlasRegion => ({
   y: ATLAS_LABELS.top + Math.floor(exhibitorIndex / ATLAS_LABELS.cols) * ATLAS_LABELS.h,
   w: ATLAS_LABELS.w,
   h: ATLAS_LABELS.h,
+})
+
+/** 出展者の番号の、QR の範囲（アトラスの中の px） */
+export const atlasQrRegion = (exhibitorIndex: number): AtlasRegion => ({
+  x: (exhibitorIndex % ATLAS_QR.cols) * ATLAS_QR.size,
+  y: ATLAS_QR.top + Math.floor(exhibitorIndex / ATLAS_QR.cols) * ATLAS_QR.size,
+  w: ATLAS_QR.size,
+  h: ATLAS_QR.size,
 })
 
 /** アトラスのセルのずらし（UV）。絵のジオメトリの UV はセル 0 を指す */

@@ -8,6 +8,7 @@
 import { Matrix4 } from 'three'
 import { CAMERA_BOOTH, computeBoothLayout } from '../../src/components/Booths/layout.ts'
 import { buildBoothStructureGeometry } from '../../src/components/Booths/geometry.ts'
+import { buildQrStandGeometry } from '../../src/components/Booths/qrStandGeometry.ts'
 import { STONE_VISUAL } from '../../src/components/Venue/constants.ts'
 import { buildSceneryGeometries } from '../../src/components/Venue/scenery.ts'
 import { buildStoneGeometries } from '../../src/components/Venue/stone.ts'
@@ -23,6 +24,8 @@ const buildHeights = (): Float32Array => {
   for (const p of [...computeBoothLayout(BOOTH_COUNTS), CAMERA_BOOTH]) {
     rasterize(h, booth, new Matrix4().makeRotationY(p.rotationY).setPosition(...p.position))
   }
+  // 広場のブースの QR の案内板（置き場所まで動かした形で作ってある）
+  rasterize(h, buildQrStandGeometry())
   for (let k = 0; k < h.length; k++) if (h[k] < VENUE.seaLevel) h[k] = VENUE.seaLevel
   return h
 }
