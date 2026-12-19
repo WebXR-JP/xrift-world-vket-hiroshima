@@ -29,7 +29,7 @@ export const BUILDINGS: readonly BuildingSpec[] = [
   { r: 49, angle: 47, w: 7, d: 5, h: 4.8, trim: 2 },
 ]
 
-/** 鐘楼は中心線から左へ外す（固定カメラの絵で中央の看板の真後ろに重ならないように） */
+/** 鐘楼は中心線から左へ外す（固定カメラの絵で広場のブースの真後ろに重ならないように） */
 export const TOWER = { r: 48, angle: -28, w: 3.2, h: 13 }
 
 const SHUTTERS = [new Color('#5E9C7A'), new Color('#4F7FB5'), new Color('#B5654F')]

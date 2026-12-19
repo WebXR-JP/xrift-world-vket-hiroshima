@@ -44,7 +44,7 @@ const snapshot = (dir: string): string[] =>
     .sort()
 
 beforeAll(async () => {
-  panel = await png(1024, 340, '#336699')
+  panel = await png(1024, 472, '#336699')
   label = await png(512, 80, '#ffffff')
 })
 
@@ -80,7 +80,7 @@ describe('出展データの取り込み', () => {
     expect(await sharp(join(root, 'public/booth-atlas.webp')).metadata()).toMatchObject({
       format: 'webp',
       width: 4096,
-      height: 3040,
+      height: 4096,
       hasAlpha: false,
     })
   })
@@ -91,7 +91,8 @@ describe('出展データの取り込み', () => {
     const before = snapshot(root)
     await importExhibitors(join(root, 'assets-src/exhibitors'), root)
     expect(snapshot(root)).toEqual(before)
-  })
+    // 4096 × 4096 のアトラスを 2 回書き出すので、既定の 5 秒では足りないことがある
+  }, 20000)
 
   it.each<[string, () => void, string]>([
     ['余分な項目がある', () => writeExport([{ ...items(1)[0], contactName: '秘密の担当者' }]), 'contactName'],
@@ -100,7 +101,7 @@ describe('出展データの取り込み', () => {
     ['区画の絵が無い', () => (writeExport(items(2)), rmSync(join(from, 'panels/ex-1.png'))), 'panels/ex-1.png'],
     ['名前の絵が無い', () => (writeExport(items(2)), rmSync(join(from, 'labels/ex-1.png'))), 'labels/ex-1.png'],
     ['ブランクの絵が無い', () => (writeExport(items(2)), rmSync(join(from, 'blank/panel.png'))), 'blank/panel.png'],
-    ['絵の大きさが違う', () => (writeExport(items(2)), put(join(from, 'panels/ex-0.png'), label)), '1024 × 340'],
+    ['絵の大きさが違う', () => (writeExport(items(2)), put(join(from, 'panels/ex-0.png'), label)), '1024 × 472'],
     ['絵が途中で切れている', () => (writeExport(items(1)), put(join(from, 'panels/ex-0.png'), panel.subarray(0, 200))), '画像として読めません'],
     ['id に ../ が入っている', () => writeExport([{ ...items(1)[0], id: '../../public/x' }]), '英数字とハイフン'],
     ['id が重なっている', () => writeExport([items(1)[0], { ...items(1)[0], id: 'EX-0' }]), '重なっています'],

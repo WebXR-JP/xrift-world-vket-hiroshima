@@ -5,10 +5,10 @@ import { BOOTH } from '../Booths/constants'
 import { EXHIBIT_BOOTHS } from '../Booths/layout'
 import { useShowcase } from '../Showcase'
 
-/** 吊り看板の上端よりこれだけ上に浮かべる */
-const LIFT = 0.9
+/** 壁の上端よりこれだけ上に浮かべる */
+const LIFT = 1.2
 const BOB = 0.15
-const SIGN_TOP = BOOTH.floorThickness + BOOTH.height + BOOTH.sign.lift + BOOTH.sign.height
+const SIGN_TOP = BOOTH.floorThickness + BOOTH.height
 
 /** いま広場に映している段のブースの上に、下向きの矢印を浮かべる。動きは ref で付ける */
 export const ShowcaseMarker = () => {

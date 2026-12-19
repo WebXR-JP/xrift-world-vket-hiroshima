@@ -60,8 +60,11 @@ export const SIDE_PATH = {
 /** 出展ブースどうしの間（床の一番広いところどうし）の最小 */
 export const BOOTH_GAP = 1.2
 
-/** 段ごとのブースの数を固定したいときに使う（null なら段の弧と間隔から決める） */
-export const BOOTH_COUNTS: readonly number[] | null = null
+/**
+ * 段ごとのブースの数（内側から）。null なら段の弧と間隔から決めるが、ブースの幅を変えると数が変わってしまうので、
+ * 出展の枠（32）に合わせて固定する
+ */
+export const BOOTH_COUNTS: readonly number[] | null = [8, 10, 14]
 
 /** 太陽の位置（向き）。南の海側の上から。段とブースの正面（南向き）を明るくする */
 export const SUN_POSITION: [number, number, number] = [-48, 58, 48]

@@ -5,6 +5,7 @@ import { computeBoothColliderBoxes } from '../../Booths/colliders'
 import { CAMERA_BOOTH, computeBoothLayout } from '../../Booths/layout'
 import { sidePathPoint, tierLanding } from '../../Venue/sidePath'
 import { boothCorners } from '../../Booths/shape'
+import { tableArea } from '../../Booths/table'
 import { PIER_DECK_BOX, buildVenueTrimesh, computeFenceBoxes } from '../utils'
 
 /**
@@ -147,10 +148,19 @@ describe('歩いて回れる（物理のシミュレーション）', () => {
     expect(walkTo(8, 18)[0]).toBeLessThan(VENUE.pier.halfWidth)
   })
 
-  it('ブースの壁をすり抜けない', () => {
+  it('ブースの机を越えられず、机の端から回って机と中央の壁のあいだへ入れる', () => {
+    const z = CAMERA_BOOTH.position[2]
+    const t = tableArea()
+    const wallZ = z + boothCorners().backZ
     spawnAt(0, 0, 8)
-    const p = walkTo(0, -8)
-    expect(p[2]).toBeGreaterThan(CAMERA_BOOTH.position[2] + boothCorners().backZ)
+    expect(walkTo(0, z - 3)[2]).toBeGreaterThan(z + t.z1)
+    walkTo(t.x1 + 0.7, z + t.z1 + 0.5)
+    walkTo(t.x1 + 0.45, z + t.z0 - 0.5)
+    const behind = walkTo(0, z + t.z0 - 0.6)
+    expect(behind[2]).toBeLessThan(z + t.z0)
+    expect(Math.abs(behind[0])).toBeLessThan(0.4)
+    // 中央の壁はすり抜けない
+    expect(walkTo(0, z - 5)[2]).toBeGreaterThan(wallZ)
   })
 
   it('段の前の手すりで止まる（段から飛び降りない）', () => {

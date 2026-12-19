@@ -1,15 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { BOOTH_GAP, VENUE } from '../../../constants'
+import { BOOTH_COUNTS, BOOTH_GAP, VENUE } from '../../../constants'
 import { EXHIBITORS } from '../../../exhibitors'
 import { CAMERA_BOOTH, assignVariants, computeBoothLayout, computeRowAngles, countPerSide, defaultTierRows, gapBetween, resolveBoothCounts } from '../layout'
 
 describe('ブースの数と並び', () => {
   const rows = defaultTierRows()
-  const layout = computeBoothLayout(null)
+  const layout = computeBoothLayout(BOOTH_COUNTS)
 
-  it('段の弧から数を決め、3 段で 30〜36 個', () => {
-    expect(layout.length).toBeGreaterThanOrEqual(30)
-    expect(layout.length).toBeLessThanOrEqual(36)
+  it('段ごとの数は 8・10・14 に固定（32 個）', () => {
+    expect(BOOTH_COUNTS).toEqual([8, 10, 14])
+    expect(layout).toHaveLength(32)
+    expect(VENUE.tiers.map((_, t) => layout.filter((p) => p.tier === t).length)).toEqual([8, 10, 14])
+  })
+
+  it('数を固定しないときも、段の弧から 30 個ほど並べられる', () => {
+    expect(computeBoothLayout(null).length).toBeGreaterThanOrEqual(30)
   })
 
   it('隣のブースとの間は 1.2m 以上あく', () => {
@@ -48,8 +53,8 @@ describe('ブースの数と並び', () => {
     expect(row[0]).toBeCloseTo(-rows[0].maxAngle)
   })
 
-  it('カメラゾーンのブースは広場の真ん中で海を向く', () => {
-    expect(Math.hypot(CAMERA_BOOTH.position[0], CAMERA_BOOTH.position[2])).toBeLessThan(1)
+  it('カメラゾーンのブースは広場の真ん中（カメラゾーンの半径 5m の中）で海を向く', () => {
+    expect(Math.hypot(CAMERA_BOOTH.position[0], CAMERA_BOOTH.position[2])).toBeLessThan(2)
     expect(CAMERA_BOOTH.rotationY).toBe(0)
   })
 

@@ -36,9 +36,9 @@ describe('アトラスの絵', () => {
   let data: Buffer
   beforeAll(async () => {
     const atlas = await composeBoothAtlas({
-      panels: [await solid(1024, 340, '#ff0000'), await solid(1024, 340, '#00ff00')],
+      panels: [await solid(1024, 472, '#ff0000'), await solid(1024, 472, '#00ff00')],
       labels: [await solid(512, 80, '#ffffff'), await solid(512, 80, { r: 255, g: 255, b: 255, alpha: 0 })],
-      blank: await solid(1024, 340, '#0000ff'),
+      blank: await solid(1024, 472, '#0000ff'),
     })
     data = await sharp(atlas).raw().toBuffer()
   })

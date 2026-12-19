@@ -1,77 +1,63 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
-import { InstancedBufferAttribute, type InstancedMesh, MeshLambertMaterial, Object3D } from 'three'
+import { useEffect, useMemo } from 'react'
+import { MeshLambertMaterial } from 'three'
 import { useBoothAtlas, useLightmap } from '../../hooks/useBakedTextures'
 import { applyBakedLight } from '../../utils/bakedLight'
 import { useShowcase } from '../Showcase'
-import { atlasCellOffset } from './constants'
-import { buildBoothArtGeometry, buildBoothStructureGeometry } from './geometry'
-import { CAMERA_BOOTH, EXHIBIT_BOOTHS, assignVariants } from './layout'
+import { buildBackdropGeometry, buildBookGeometry, buildGoodsGeometry, buildPopGeometry } from './artGeometry'
+import { buildClothGeometry } from './cloth'
+import { BoothInstances } from './components/BoothInstances'
+import { BoothLinks } from './components/BoothLinks'
+import { boothDresses, boothInstanceSets } from './dressing'
+import { buildBoothStructureGeometry } from './geometry'
+import { CAMERA_BOOTH, EXHIBIT_BOOTHS } from './layout'
 import { createAtlasMaterial } from './material'
 
 const PLACEMENTS = [...EXHIBIT_BOOTHS, CAMERA_BOOTH]
-const CAMERA_INDEX = PLACEMENTS.length - 1
 
-/** 出展ブースとカメラゾーンのブース 1 個。構造と絵のそれぞれを InstancedMesh 1 つで描く */
+const buildGeometries = () => ({
+  structure: buildBoothStructureGeometry(),
+  backdrop: buildBackdropGeometry(),
+  cloth: buildClothGeometry(),
+  book: buildBookGeometry(),
+  goods: buildGoodsGeometry(),
+  pop: buildPopGeometry(),
+})
+
+/**
+ * 出展ブースとカメラゾーンのブース 1 個。部品（構造・背景画像・布・本・小物・ポップ）ごとに InstancedMesh 1 つで描く。
+ * 構造は光と焼き込みの影を受け、絵を貼るものは光を受けない（絵が日陰で沈まないように）
+ */
 export const Booths = () => {
   const atlas = useBoothAtlas()
-  const { shownBooth } = useShowcase()
-  const structureRef = useRef<InstancedMesh>(null)
-  const artRef = useRef<InstancedMesh>(null)
-
-  const structure = useMemo(() => buildBoothStructureGeometry(), [])
   const lightmap = useLightmap()
-  const structureMaterial = useMemo(
+  const { shownBooth } = useShowcase()
+  const geometries = useMemo(buildGeometries, [])
+  const lit = useMemo(
     () => applyBakedLight(new MeshLambertMaterial({ vertexColors: true }), lightmap, 'booth'),
     [lightmap],
   )
-  const art = useMemo(() => {
-    const geometry = buildBoothArtGeometry()
-    const offsets = new Float32Array(PLACEMENTS.length * 2)
-    assignVariants(PLACEMENTS).forEach((cell, i) => offsets.set(atlasCellOffset(cell), i * 2))
-    geometry.setAttribute('atlasOffset', new InstancedBufferAttribute(offsets, 2))
-    return geometry
-  }, [])
-  const artMaterial = useMemo(() => createAtlasMaterial(atlas), [atlas])
-
-  // 広場のブースは、映す段のブースと同じ絵に差し替える（UV のずらしを 1 つ書き換えるだけ）
-  useLayoutEffect(() => {
-    const attr = art.getAttribute('atlasOffset') as InstancedBufferAttribute
-    const cell = assignVariants(PLACEMENTS, shownBooth)[CAMERA_INDEX]
-    const [u, v] = atlasCellOffset(cell)
-    attr.setXY(CAMERA_INDEX, u, v)
-    attr.needsUpdate = true
-  }, [art, shownBooth])
-
-  useLayoutEffect(() => {
-    const dummy = new Object3D()
-    PLACEMENTS.forEach((p, i) => {
-      dummy.position.set(...p.position)
-      dummy.rotation.set(0, p.rotationY, 0)
-      dummy.updateMatrix()
-      structureRef.current?.setMatrixAt(i, dummy.matrix)
-      artRef.current?.setMatrixAt(i, dummy.matrix)
-    })
-    for (const mesh of [structureRef.current, artRef.current]) {
-      if (!mesh) continue
-      mesh.instanceMatrix.needsUpdate = true
-      mesh.computeBoundingSphere()
-    }
-  }, [])
+  const art = useMemo(() => createAtlasMaterial(atlas, true), [atlas])
+  // 広場のブースは、映す段のブースと同じ絵・並べ方にする（行列とセルのずらしを書き直すだけ）
+  const sets = useMemo(() => boothInstanceSets(PLACEMENTS, boothDresses(PLACEMENTS, shownBooth)), [shownBooth])
 
   useEffect(
     () => () => {
-      structure.dispose()
+      for (const g of Object.values(geometries)) g.dispose()
+      lit.dispose()
       art.dispose()
-      structureMaterial.dispose()
-      artMaterial.dispose()
     },
-    [structure, art, structureMaterial, artMaterial],
+    [geometries, lit, art],
   )
 
   return (
     <>
-      <instancedMesh ref={structureRef} args={[structure, structureMaterial, PLACEMENTS.length]} />
-      <instancedMesh ref={artRef} args={[art, artMaterial, PLACEMENTS.length]} />
+      <BoothInstances geometry={geometries.structure} material={lit} set={sets.base} />
+      <BoothInstances geometry={geometries.backdrop} material={art} set={sets.base} atlas />
+      <BoothInstances geometry={geometries.cloth} material={art} set={sets.cloth} atlas />
+      <BoothInstances geometry={geometries.book} material={art} set={sets.books} atlas />
+      <BoothInstances geometry={geometries.goods} material={art} set={sets.goods} atlas />
+      <BoothInstances geometry={geometries.pop} material={art} set={sets.pop} atlas />
+      <BoothLinks placements={PLACEMENTS} />
     </>
   )
 }

@@ -134,11 +134,13 @@ xrift upload world
 |------|------|
 | `assets-src/exhibitors/` | 元の絵（`panels/`・`labels/`・`blank/`）と JSON。公開される `public/` には入らない |
 | `src/exhibitors/exhibitors.json` | ワールドが読む出展者のデータ。手で直さない |
-| `public/booth-atlas.webp` | ブースの絵と出展名を並べた 1 枚（4096 × 3040） |
+| `public/booth-atlas.webp` | ブースの絵と出展名を並べた 1 枚（4096 × 4096） |
 
 - **このリポジトリは公開です。** `exhibitors.json` に `id`・`name`・`description`・`url` 以外の項目（担当者名や Discord ID など）があれば、取り込みは止まります
 - 1 つでも誤りがあれば、何も変えずに止まり、誤りの一覧を出します
 - 出展者は 1〜32 組。番号の小さいブース（下の段の西）から 1 組ずつ入り、余ったブースは「出展者募集中」のブランクブースになります。文言は入稿システムの `src/config/event.ts` で変えます（見出しを変えたら `src/exhibitors/index.ts` の `BLANK_BOOTH_LABEL` も合わせる）
+- ブースは 5 面の屏風の壁と床、その中に長机 2 台。壁 5 面には出展者の背景画像 1 枚を、折れ目で切らずに続けて貼ります（縦横比は広げた壁の 7.19 × 2.64m。テンプレートは入稿システムが配る）。机の布の色は入稿システムが出展者の ID から決めて絵に描き込み、机の上の頒布物とポップの札の並べ方（3 通り）はワールドが同じ ID から決めます（`src/components/Booths/items.ts`）。ブランクブースは布を掛けず、「出展者募集中」の札を立てます
+- 机（布とポップの札）を押すと、確認のダイアログを出してから出展者のサイトを新しいタブで開きます（`src/components/Booths/components/BoothLinks`）。ブランクブースは押せません。紹介文はワールドには出しません（`exhibitors.json` には残る）
 - アトラスの画質や並べ方（`scripts/lib/boothAtlas.ts`）を変えたときは、`npm run import:exhibitors -- --from assets-src/exhibitors` で組み直せます
 
 見た目確認ページ（`preview.html`）の `view` は、`overview`（全景）・`camera`（広場のブース）・`booth`（段のブース）・`blank`（ブランクブース）・`board`（案内板）です。

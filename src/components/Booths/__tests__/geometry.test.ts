@@ -1,9 +1,25 @@
 import { describe, expect, it } from 'vitest'
-import { ATLAS, ATLAS_ICON, ATLAS_LABELS, ATLAS_REGIONS, ATLAS_VARIANTS, atlasCellOffset, atlasCellRegion, atlasIconUv, atlasLabelRegion } from '../constants'
-import { buildBoothArtGeometry, buildBoothStructureGeometry, regionUvs } from '../geometry'
+import { buildBackdropGeometry, buildBookGeometry, buildGoodsGeometry, buildPopGeometry } from '../artGeometry'
+import { buildClothGeometry } from '../cloth'
+import {
+  ATLAS,
+  ATLAS_ICON,
+  ATLAS_LABELS,
+  ATLAS_REGIONS,
+  ATLAS_VARIANTS,
+  atlasCellOffset,
+  atlasCellRegion,
+  atlasIconUv,
+  atlasLabelRegion,
+} from '../constants'
+import { buildBoothStructureGeometry, regionUvs } from '../geometry'
+
+const quads = (g: ReturnType<typeof buildBookGeometry>) => (g.getIndex()?.count ?? 0) / 6
 
 describe('アトラス', () => {
-  it('区画はセルの中に収まり、互いに重ならない', () => {
+  it('4096 × 4096 まで。区画はセルの中に収まり、互いに重ならない', () => {
+    expect(ATLAS.width).toBeLessThanOrEqual(4096)
+    expect(ATLAS.height).toBeLessThanOrEqual(4096)
     const regions = Object.values(ATLAS_REGIONS)
     for (const r of regions) {
       expect(r.x + r.w).toBeLessThanOrEqual(ATLAS.cellW)
@@ -29,36 +45,56 @@ describe('アトラス', () => {
     expect(ATLAS.rows * ATLAS.cellH).toBe(ATLAS_LABELS.top)
     expect(ATLAS_LABELS.cols * ATLAS_LABELS.w).toBe(ATLAS.width)
     expect(ATLAS_LABELS.top + ATLAS_LABELS.rows * ATLAS_LABELS.h).toBe(ATLAS.height)
-    expect(atlasCellRegion(31)).toMatchObject({ x: 3072, y: 2380 })
-    expect(atlasLabelRegion(31)).toEqual({ x: 3584, y: 2960, w: 512, h: 80 })
+    expect(atlasCellRegion(31)).toMatchObject({ x: 3072, y: 7 * 472 })
+    expect(atlasLabelRegion(31)).toEqual({ x: 3584, y: 4016, w: 512, h: 80 })
   })
 
-  it('セル 0 の UV にずらしを足すと、そのセルの UV になる（縦横の大きさが違っても）', () => {
-    const { right } = ATLAS_REGIONS
+  it('セル 0 の UV にずらしを足すと、そのセルの UV になる', () => {
+    const { backdrop } = ATLAS_REGIONS
     const cell = atlasCellRegion(13)
     const [du, dv] = atlasCellOffset(13)
-    const direct = regionUvs({ ...right, x: cell.x + right.x, y: cell.y + right.y })
-    regionUvs(right).forEach(([u, v], i) => {
+    const direct = regionUvs({ ...backdrop, x: cell.x + backdrop.x, y: cell.y + backdrop.y })
+    regionUvs(backdrop).forEach(([u, v], i) => {
       expect(u + du).toBeCloseTo(direct[i][0])
       expect(v + dv).toBeCloseTo(direct[i][1])
     })
   })
 
-  it('アイコンの UV は、px に戻すと正円', () => {
+  it('案内板のアイコンは小物の区画の中の正円', () => {
     const { ru, rv } = atlasIconUv()
     expect(ru * ATLAS.width).toBeCloseTo(rv * ATLAS.height)
-    expect(ru * ATLAS.width).toBeCloseTo(ATLAS_ICON.r * ATLAS_REGIONS.right.w)
+    expect(ru * ATLAS.width).toBeCloseTo(ATLAS_ICON.r * ATLAS_REGIONS.goods.w)
+    expect(ATLAS_ICON.r * ATLAS_REGIONS.goods.w).toBeLessThanOrEqual(ATLAS_REGIONS.goods.h / 2)
   })
 })
 
 describe('ブースのジオメトリ', () => {
-  it('構造に NaN が無く、軽い（36 個並べても 2.5 万三角形未満）', () => {
-    const g = buildBoothStructureGeometry()
-    for (const v of g.getAttribute('position').array) expect(Number.isFinite(v)).toBe(true)
-    expect(((g.getIndex()?.count ?? 0) / 3) * 36).toBeLessThan(25000)
+  it('構造に NaN が無く、軽い（33 個で 2 万三角形未満）', () => {
+    const structure = buildBoothStructureGeometry()
+    for (const v of structure.getAttribute('position').array) expect(Number.isFinite(v)).toBe(true)
+    expect(((structure.getIndex()?.count ?? 0) / 3) * 33).toBeLessThan(20000)
   })
 
-  it('絵の板は 9 枚（壁 5 面と看板の 4 面）', () => {
-    expect((buildBoothArtGeometry().getIndex()?.count ?? 0) / 6).toBe(9)
+  it('布は 5 面（前・上・左右・裏）、本・小物・ポップは底の無い箱', () => {
+    expect(quads(buildClothGeometry())).toBe(5)
+    expect(quads(buildBookGeometry())).toBe(5)
+    expect(quads(buildGoodsGeometry())).toBe(5)
+    expect(quads(buildPopGeometry())).toBe(5)
+  })
+
+  it('背景画像の UV は、背景の区画の端から端まで使い、外へ出ない', () => {
+    const uv = buildBackdropGeometry().getAttribute('uv')
+    const r = ATLAS_REGIONS.backdrop
+    const us = Array.from({ length: uv.count }, (_, i) => uv.getX(i) * ATLAS.width)
+    const vs = Array.from({ length: uv.count }, (_, i) => (1 - uv.getY(i)) * ATLAS.height)
+    expect(Math.min(...us)).toBeCloseTo(r.x)
+    expect(Math.max(...us)).toBeCloseTo(r.x + r.w)
+    expect(Math.min(...vs)).toBeCloseTo(r.y)
+    expect(Math.max(...vs)).toBeCloseTo(r.y + r.h)
+  })
+
+  it('絵を貼るものは頂点カラーを持つ（光を受けない面の明暗のため）', () => {
+    const geometries = [buildBackdropGeometry(), buildClothGeometry(), buildBookGeometry(), buildGoodsGeometry(), buildPopGeometry()]
+    for (const g of geometries) expect(g.getAttribute('color')).toBeDefined()
   })
 })

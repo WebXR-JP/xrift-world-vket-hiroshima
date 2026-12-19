@@ -1,5 +1,5 @@
 import { BOOTH_COUNTS, BOOTH_GAP, VENUE, polar } from '../../constants'
-import { atlasCellForBooth } from '../../exhibitors'
+import { boothDresses } from './dressing'
 import { boothCorners } from './shape'
 
 export type BoothPlacement = {
@@ -103,7 +103,5 @@ export const EXHIBIT_BOOTHS: readonly BoothPlacement[] = computeBoothLayout(BOOT
  * ブースごとのアトラスのセル。段のブースは並びの順に出展者を 1 組ずつ入れ、残りはブランクブースにする。
  * カメラゾーンのブース（tier < 0）は shownBooth 番の段のブースと同じ絵にする
  */
-export const assignVariants = (placements: readonly BoothPlacement[], shownBooth = 0): number[] => {
-  let exhibit = 0
-  return placements.map((p) => atlasCellForBooth(p.tier < 0 ? shownBooth : exhibit++))
-}
+export const assignVariants = (placements: readonly BoothPlacement[], shownBooth = 0): number[] =>
+  boothDresses(placements, shownBooth).map((d) => d.cell)

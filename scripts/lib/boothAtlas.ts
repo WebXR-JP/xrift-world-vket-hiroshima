@@ -3,8 +3,8 @@ import { ATLAS, ATLAS_LABELS, ATLAS_VARIANTS, atlasCellRegion, atlasLabelRegion 
 import { BOARD_COLORS } from '../../src/components/GuideBoard/colors.ts'
 import type { ExhibitorSource } from './exhibitorSource.ts'
 
-/** 使っていない区画の色（ブースの壁の紫） */
-const EMPTY = '#3A3082'
+/** 使っていない区画の色（ブースの白いパネル） */
+const EMPTY = '#F3F4F6'
 const WEBP_QUALITY = 90
 
 type AtlasInput = Pick<ExhibitorSource, 'panels' | 'labels' | 'blank'>
@@ -32,7 +32,7 @@ export const composeBoothAtlas = async (source: AtlasInput): Promise<Buffer> => 
     .raw()
     .toBuffer({ resolveWithObject: true })
   return sharp(flat.data, { raw: { width: flat.info.width, height: flat.info.height, channels: 3 } })
-    // 白と紫の境目で色がにじまないようにする（小さい字が多い）
+    // 色の境目でにじまないようにする（小さい字が多い）
     .webp({ quality: WEBP_QUALITY, smartSubsample: true })
     .toBuffer()
 }

@@ -15,11 +15,11 @@ export type PreviewView = {
   aspect: number
 }
 
-/** ブースを、VDP のプレビューと同じく正面やや上から見る */
+/** ブースを、通路に立った人より少し高いところから、やや斜めに見る（机の上と壁の背景が両方見えるように） */
 const lookAtBooth = (name: PreviewViewName, booth: BoothPlacement): PreviewView => ({
   name,
-  position: transformY([0, 3.0, 9.4], booth.position, booth.rotationY),
-  target: transformY([0, 1.35, -0.3], booth.position, booth.rotationY),
+  position: transformY([1.2, 2.2, 5.6], booth.position, booth.rotationY),
+  target: transformY([0, 1.1, -0.3], booth.position, booth.rotationY),
   fov: 45,
   aspect: 1400 / 900,
 })

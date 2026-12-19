@@ -11,7 +11,7 @@ export const ICON_RADIUS = ICON_DIAMETER / 200
 /** アイコンを板の面から浮かせる（m） */
 export const ICON_Z = 0.004
 
-/** アトラスの右の翼に描いたアイコンの円を貼った円。インスタンスごとに、そのブースの絵のセルへずらす */
+/** アトラスの小物の区画に描いたアイコンの円を貼った円。インスタンスごとに、そのブースの絵のセルへずらす */
 export const buildIconGeometry = (): BufferGeometry => {
   const geometry = new CircleGeometry(ICON_RADIUS, 40)
   const uv = geometry.getAttribute('uv') as BufferAttribute
