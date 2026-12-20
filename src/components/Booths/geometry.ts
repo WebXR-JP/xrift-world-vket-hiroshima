@@ -12,6 +12,18 @@ const c = (hex: string) => new Color(hex)
 /** 壁の白い面は、足元を暗く・上を明るくする（接地の暗がり） */
 const wallShade = (p: Vec3) => white.clone().multiplyScalar(0.72 + 0.3 * Math.min(1, Math.max(0, p[1] / BOOTH.height)))
 
+/**
+ * 床の面のタイル。外周の内側を 3 重の十角形に区切り、扇状の石板風にごく薄い色むらを付ける
+ * （テクスチャを増やさず、頂点カラーのみ。色は入稿サイトのプレビュー world/geometry.ts と同じ決まり）
+ */
+const FLOOR_RINGS = [1, 0.72, 0.4] as const
+
+const floorTileColor = (ring: number, sector: number): Color => {
+  // 同じ場所はいつも同じ色。隣り合う石で少しずつ違う明るさ（見た目で ±5% ほど。頂点カラーは線形のため ±10% ほど）
+  const k = 1 + (((sector * 5 + ring * 3) % 7) - 3) * 0.034
+  return floorColor.clone().multiplyScalar(k)
+}
+
 const buildFloor = (b: MeshBuilder): void => {
   const t = BOOTH.floorThickness
   const outer = boothFloor()
@@ -26,10 +38,24 @@ const buildFloor = (b: MeshBuilder): void => {
     b.addQuad([x1, 0, z1], [x0, 0, z0], [x0, t, z0], [x1, t, z1], side)
     b.addQuad([x0, t, z0], [ix0, t, iz0], [ix1, t, iz1], [x1, t, z1], white)
   }
+  const rings = FLOOR_RINGS.map((r) => inner.map(([x, z]): [number, number] => [x * r, z * r]))
+  for (let ring = 0; ring < rings.length - 1; ring++) {
+    const a = rings[ring]
+    const c = rings[ring + 1]
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n
+      const [ax, az] = a[i]
+      const [bx, bz] = a[j]
+      const [cx, cz] = c[i]
+      const [dx, dz] = c[j]
+      b.addQuad([ax, t, az], [cx, t, cz], [dx, t, dz], [bx, t, bz], floorTileColor(ring, i))
+    }
+  }
+  const last = rings[rings.length - 1]
   for (let i = 0; i < n; i++) {
-    const [x0, z0] = inner[i]
-    const [x1, z1] = inner[(i + 1) % n]
-    b.addTriangle([x0, t, z0], [0, t, 0], [x1, t, z1], floorColor)
+    const [x0, z0] = last[i]
+    const [x1, z1] = last[(i + 1) % n]
+    b.addTriangle([x0, t, z0], [0, t, 0], [x1, t, z1], floorTileColor(rings.length - 1, i))
   }
 }
 
