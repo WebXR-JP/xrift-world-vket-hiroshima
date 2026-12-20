@@ -103,8 +103,10 @@ describe('出展データの取り込み', () => {
     const withMedia = {
       ...items(1)[0],
       videoUrl: 'https://example.com/videos/ex-0.mp4',
-      modelUrl: 'https://example.com/models/ex-0.glb',
-      modelPlacement: 'right',
+      models: [
+        { modelUrl: 'https://example.com/models/ex-0/tableCenter.glb', modelPlacement: 'tableCenter', modelScale: 1 },
+        { modelUrl: 'https://example.com/models/ex-0/sideRight.glb', modelPlacement: 'sideRight', modelScale: 0.3 },
+      ],
     }
     writeExport([withMedia])
     await importExhibitors(from, root)
@@ -137,24 +139,61 @@ describe('出展データの取り込み', () => {
     ['videoUrl が http://', () => writeExport([{ ...items(1)[0], videoUrl: 'http://example.com/v.mp4' }]), 'videoUrl が https://'],
     ['videoUrl が文字列でない', () => writeExport([{ ...items(1)[0], videoUrl: 123 }]), 'videoUrl が文字列'],
     [
-      'modelUrl だけある',
+      '旧 modelUrl が単体である',
       () => writeExport([{ ...items(1)[0], modelUrl: 'https://example.com/m.glb' }]),
-      '両方あるか両方無いか',
+      'modelUrl',
     ],
     [
-      'modelPlacement だけある',
-      () => writeExport([{ ...items(1)[0], modelPlacement: 'table' }]),
-      '両方あるか両方無いか',
+      '旧 modelPlacement が単体である',
+      () => writeExport([{ ...items(1)[0], modelPlacement: 'tableCenter' }]),
+      'modelPlacement',
     ],
     [
       'modelUrl が http://',
-      () => writeExport([{ ...items(1)[0], modelUrl: 'http://example.com/m.glb', modelPlacement: 'table' }]),
+      () =>
+        writeExport([
+          {
+            ...items(1)[0],
+            models: [{ modelUrl: 'http://example.com/m.glb', modelPlacement: 'tableCenter' }],
+          },
+        ]),
       'modelUrl が https://',
     ],
     [
-      'modelPlacement が 3 値以外',
-      () => writeExport([{ ...items(1)[0], modelUrl: 'https://example.com/m.glb', modelPlacement: 'front' }]),
+      'modelPlacement が 5 値以外',
+      () =>
+        writeExport([
+          {
+            ...items(1)[0],
+            models: [{ modelUrl: 'https://example.com/m.glb', modelPlacement: 'front' }],
+          },
+        ]),
       'modelPlacement',
+    ],
+    [
+      'modelScale が範囲外',
+      () =>
+        writeExport([
+          {
+            ...items(1)[0],
+            models: [{ modelUrl: 'https://example.com/m.glb', modelPlacement: 'tableCenter', modelScale: 1.51 }],
+          },
+        ]),
+      'modelScale',
+    ],
+    [
+      '置き場所が重なっている',
+      () =>
+        writeExport([
+          {
+            ...items(1)[0],
+            models: [
+              { modelUrl: 'https://example.com/a.glb', modelPlacement: 'tableCenter' },
+              { modelUrl: 'https://example.com/b.glb', modelPlacement: 'tableCenter' },
+            ],
+          },
+        ]),
+      '同じ置き場所',
     ],
     ['33 組ある', () => writeExport(items(33)), '33 組'],
     ['区画の絵が無い', () => (writeExport(items(2)), rmSync(join(from, 'panels/ex-1.png'))), 'panels/ex-1.png'],

@@ -1,7 +1,15 @@
 import exhibitors from './exhibitors.json'
 
-/** 3D オブジェクトの置き場所（入稿システムの ModelPlacement と同じ 3 値） */
-export type ModelPlacement = 'table' | 'left' | 'right'
+/** 3D オブジェクトの置き場所（入稿システムの ModelPlacement と同じ 5 値） */
+export const MODEL_PLACEMENTS = ['tableLeft', 'tableCenter', 'tableRight', 'sideLeft', 'sideRight'] as const
+export type ModelPlacement = (typeof MODEL_PLACEMENTS)[number]
+
+/** 出展者の 3D オブジェクト 1 つ分。modelScale は自動フィットの倍率（無ければ 1） */
+export type ExhibitorModel = {
+  modelUrl: string
+  modelPlacement: ModelPlacement
+  modelScale?: number
+}
 
 /** 出展者の公開する項目。exhibitors.json は取り込みのコマンドが書くので、手で直さない */
 export type Exhibitor = {
@@ -14,10 +22,8 @@ export type Exhibitor = {
   shortUrl: string
   /** 紹介動画がある出展者だけ */
   videoUrl?: string
-  /** 3D オブジェクトがある出展者だけ */
-  modelUrl?: string
-  /** 3D オブジェクトの置き場所（modelUrl と対で入る） */
-  modelPlacement?: ModelPlacement
+  /** 3D オブジェクトがある出展者だけ（最大 3 つ・置き場所は重複しない） */
+  models?: readonly ExhibitorModel[]
 }
 
 export const EXHIBITORS: readonly Exhibitor[] = exhibitors

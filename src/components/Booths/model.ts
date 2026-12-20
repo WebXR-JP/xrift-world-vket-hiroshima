@@ -11,19 +11,25 @@ import { clothFrame, tableArea } from './table'
 export type ModelPlacementBase = { x: number; y: number; z: number }
 export type ModelBox = { width: number; depth: number; height: number }
 
+const TABLE_BOX: ModelBox = { width: 0.8, depth: 0.35, height: 0.7 }
+const SIDE_BOX: ModelBox = { width: 0.9, depth: 0.8, height: 1.2 }
+
 /** 置き場所ごとの枠（幅 × 奥行き × 高さ、m） */
 export const MODEL_PLACEMENT_BOX: Record<ModelPlacement, ModelBox> = {
-  table: { width: 0.8, depth: 0.35, height: 0.7 },
-  left: { width: 0.9, depth: 0.8, height: 1.2 },
-  right: { width: 0.9, depth: 0.8, height: 1.2 },
+  tableLeft: TABLE_BOX,
+  tableCenter: TABLE_BOX,
+  tableRight: TABLE_BOX,
+  sideLeft: SIDE_BOX,
+  sideRight: SIDE_BOX,
 }
 
 /** 3D オブジェクトの底面の中心（接地する位置） */
 export const modelPlacementBase = (placement: ModelPlacement): ModelPlacementBase => {
-  if (placement === 'left') return { x: -1.72, y: BOOTH.floorThickness, z: 0.1 }
-  if (placement === 'right') return { x: 1.72, y: BOOTH.floorThickness, z: 0.1 }
+  if (placement === 'sideLeft') return { x: -1.72, y: BOOTH.floorThickness, z: 0.1 }
+  if (placement === 'sideRight') return { x: 1.72, y: BOOTH.floorThickness, z: 0.1 }
   const a = tableArea()
-  return { x: 0, y: clothFrame().top + 0.002, z: (a.z0 + a.z1) / 2 }
+  const x = placement === 'tableLeft' ? -0.8 : placement === 'tableRight' ? 0.8 : 0
+  return { x, y: clothFrame().top + 0.002, z: (a.z0 + a.z1) / 2 }
 }
 
 export type ModelBounds = {
@@ -32,7 +38,7 @@ export type ModelBounds = {
 }
 
 export type ModelFit = {
-  /** 縦横比を保った縮尺 */
+  /** 縦横比を保った縮尺（自動フィットの倍率に scale を掛けたもの） */
   scale: number
   /** モデル（元の大きさ）の原点を置く位置。底面が置き場所に接地し、幅・奥行きの中心がそろう */
   position: [number, number, number]
@@ -40,9 +46,10 @@ export type ModelFit = {
 
 /**
  * bounding box を置き場所の枠に縦横比を保って収め、底面を接地・横は中央に置く。
+ * scale は自動フィットの倍率に掛ける大きさの調整（1 が枠いっぱいの 100%）。
  * 0 の寸法は無視し、全部 0 のときは置かない（null）
  */
-export const fitModelToPlacement = (bounds: ModelBounds, placement: ModelPlacement): ModelFit | null => {
+export const fitModelToPlacement = (bounds: ModelBounds, placement: ModelPlacement, scale = 1): ModelFit | null => {
   const [x0, y0, z0] = bounds.min
   const [x1, y1, z1] = bounds.max
   const size = { x: x1 - x0, y: y1 - y0, z: z1 - z0 }
@@ -54,13 +61,13 @@ export const fitModelToPlacement = (bounds: ModelBounds, placement: ModelPlaceme
     size.z > eps ? box.depth / size.z : Number.POSITIVE_INFINITY,
   ].filter(Number.isFinite)
   if (ratios.length === 0) return null
-  const scale = Math.min(...ratios)
+  const fitted = Math.min(...ratios) * scale
   const base = modelPlacementBase(placement)
   const cx = (x0 + x1) / 2
   const cz = (z0 + z1) / 2
   return {
-    scale,
-    position: [base.x - cx * scale, base.y - y0 * scale, base.z - cz * scale],
+    scale: fitted,
+    position: [base.x - cx * fitted, base.y - y0 * fitted, base.z - cz * fitted],
   }
 }
 

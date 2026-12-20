@@ -29,8 +29,8 @@ const readBounds = (scene: Object3D): ModelBounds | null => {
   }
 }
 
-const applyFit = (scene: Object3D, bounds: ModelBounds, placement: ModelPlacement) => {
-  const fit = fitModelToPlacement(bounds, placement)
+const applyFit = (scene: Object3D, bounds: ModelBounds, placement: ModelPlacement, scale: number) => {
+  const fit = fitModelToPlacement(bounds, placement, scale)
   if (!fit) return
   scene.scale.setScalar(fit.scale)
   scene.position.set(...fit.position)
@@ -40,17 +40,21 @@ const applyFit = (scene: Object3D, bounds: ModelBounds, placement: ModelPlacemen
 type ObjectProps = {
   modelUrl: string
   placement: ModelPlacement
+  scale?: number
 }
 
 /**
  * 入稿された 3D オブジェクト（GLB）を置き場所の枠に自動で収めて置く。
+ * scale は自動フィットの倍率に掛ける大きさの調整。
  * アニメーションは再生せず、最初の姿勢のまま。読み込み中・失敗のときは何も置かない
  */
-export const ModelObject = ({ modelUrl, placement }: ObjectProps) => {
+export const ModelObject = ({ modelUrl, placement, scale = 1 }: ObjectProps) => {
   const invalidate = useThree((s) => s.invalidate)
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const placementRef = useRef(placement)
   placementRef.current = placement
+  const scaleRef = useRef(scale)
+  scaleRef.current = scale
 
   useEffect(() => {
     let alive = true
@@ -63,11 +67,11 @@ export const ModelObject = ({ modelUrl, placement }: ObjectProps) => {
           return
         }
         const bounds = readBounds(gltf.scene)
-        if (!bounds || !fitModelToPlacement(bounds, placementRef.current)) {
+        if (!bounds || !fitModelToPlacement(bounds, placementRef.current, scaleRef.current)) {
           disposeObject3D(gltf.scene)
           return
         }
-        applyFit(gltf.scene, bounds, placementRef.current)
+        applyFit(gltf.scene, bounds, placementRef.current, scaleRef.current)
         setLoaded({ scene: gltf.scene, bounds })
       })
       .catch(() => {
@@ -87,9 +91,9 @@ export const ModelObject = ({ modelUrl, placement }: ObjectProps) => {
 
   useEffect(() => {
     if (!loaded) return
-    applyFit(loaded.scene, loaded.bounds, placement)
+    applyFit(loaded.scene, loaded.bounds, placement, scale)
     invalidate()
-  }, [loaded, placement, invalidate])
+  }, [loaded, placement, scale, invalidate])
 
   if (!loaded) return null
   return <primitive object={loaded.scene} />
@@ -107,9 +111,13 @@ export const BoothModels = ({ placements, dresses, near }: Props) => {
   const targets = useMemo(() => boothModelTargets(placements, dresses, near), [placements, dresses, near])
   return (
     <>
-      {targets.map(({ index, modelUrl, modelPlacement, placement }) => (
-        <group key={index} position={placement.position} rotation={[0, placement.rotationY, 0]}>
-          <ModelObject modelUrl={modelUrl} placement={modelPlacement} />
+      {targets.map(({ index, modelUrl, modelPlacement, modelScale, placement }) => (
+        <group
+          key={`${index}-${modelPlacement}`}
+          position={placement.position}
+          rotation={[0, placement.rotationY, 0]}
+        >
+          <ModelObject modelUrl={modelUrl} placement={modelPlacement} scale={modelScale} />
         </group>
       ))}
     </>

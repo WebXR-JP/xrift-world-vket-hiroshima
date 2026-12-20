@@ -41,16 +41,25 @@ export const boothVideoTargets = (
     target.exhibitor.videoUrl ? [{ ...target, videoUrl: target.exhibitor.videoUrl }] : [],
   )
 
-export type BoothModel = BoothExhibitor & { modelUrl: string; modelPlacement: ModelPlacement }
+export type BoothModel = BoothExhibitor & {
+  modelUrl: string
+  modelPlacement: ModelPlacement
+  /** 自動フィットの倍率（無いモデルは 1） */
+  modelScale: number
+}
 
-/** 近いブース＋広場のブースで、3D オブジェクトがある出展者のもの */
+/** 近いブース＋広場のブースで、3D オブジェクトがある出展者のものをすべて展開する */
 export const boothModelTargets = (
   placements: readonly BoothPlacement[],
   dresses: readonly BoothDress[],
   near: readonly number[],
   exhibitors: readonly Exhibitor[] = EXHIBITORS,
 ): BoothModel[] =>
-  boothExhibitors(placements, dresses, near, exhibitors).flatMap((target) => {
-    const { modelUrl, modelPlacement } = target.exhibitor
-    return modelUrl && modelPlacement ? [{ ...target, modelUrl, modelPlacement }] : []
-  })
+  boothExhibitors(placements, dresses, near, exhibitors).flatMap((target) =>
+    (target.exhibitor.models ?? []).map(({ modelUrl, modelPlacement, modelScale }) => ({
+      ...target,
+      modelUrl,
+      modelPlacement,
+      modelScale: modelScale ?? 1,
+    })),
+  )

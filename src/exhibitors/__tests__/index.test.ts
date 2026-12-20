@@ -12,7 +12,7 @@ describe('取り込んだ出展者のデータ', () => {
   })
 
   it('公開する項目だけが入っている（担当者名・Discord ID を公開リポジトリに入れない）', () => {
-    const allowed = new Set(['id', 'name', 'description', 'url', 'shortUrl', 'videoUrl', 'modelUrl', 'modelPlacement'])
+    const allowed = new Set(['id', 'name', 'description', 'url', 'shortUrl', 'videoUrl', 'models'])
     for (const e of EXHIBITORS) {
       for (const key of Object.keys(e)) expect(allowed.has(key)).toBe(true)
       for (const key of ['id', 'name', 'description', 'url', 'shortUrl'] as const) expect(typeof e[key]).toBe('string')

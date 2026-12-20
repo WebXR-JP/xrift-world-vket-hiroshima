@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Exhibitor, ModelPlacement } from '../../../exhibitors'
+import type { Exhibitor } from '../../../exhibitors'
 import type { BoothDress } from '../dressing'
 import { type BoothPlacement, EXHIBIT_BOOTHS } from '../layout'
 import { boothExhibitors, boothModelTargets, boothVideoTargets } from '../media'
@@ -25,7 +25,13 @@ const dresses: BoothDress[] = [
 const exhibitors = [
   exhibitor('video', { videoUrl: 'https://example.com/video.mp4' }),
   exhibitor('plain'),
-  exhibitor('model', { modelUrl: 'https://example.com/model.glb', modelPlacement: 'left' as ModelPlacement }),
+  exhibitor('model', {
+    models: [
+      { modelUrl: 'https://example.com/models/a.glb', modelPlacement: 'tableCenter', modelScale: 1 },
+      { modelUrl: 'https://example.com/models/b.glb', modelPlacement: 'sideLeft', modelScale: 0.5 },
+      { modelUrl: 'https://example.com/models/c.glb', modelPlacement: 'tableRight' },
+    ],
+  }),
 ]
 
 describe('紹介動画・3D オブジェクトを出すブースの選び方', () => {
@@ -50,11 +56,17 @@ describe('紹介動画・3D オブジェクトを出すブースの選び方', (
     ])
   })
 
-  it('3D オブジェクトと置き場所がある出展者だけを選ぶ', () => {
+  it('3D オブジェクトをすべて展開して選び、modelScale が無いものは 1 にする', () => {
     const models = boothModelTargets(placements, dresses, [0, 1, 2, 3], exhibitors)
-    expect(models.map((t) => [t.index, t.modelUrl, t.modelPlacement])).toEqual([
-      [2, 'https://example.com/model.glb', 'left'],
+    expect(models.map((t) => [t.index, t.modelUrl, t.modelPlacement, t.modelScale])).toEqual([
+      [2, 'https://example.com/models/a.glb', 'tableCenter', 1],
+      [2, 'https://example.com/models/b.glb', 'sideLeft', 0.5],
+      [2, 'https://example.com/models/c.glb', 'tableRight', 1],
     ])
+  })
+
+  it('3D オブジェクトが無い出展者・ブランクブースは対象にしない', () => {
+    expect(boothModelTargets(placements, dresses, [0, 1], exhibitors)).toEqual([])
   })
 
   it('実データの並びでも、広場のブースは段のブースの番号の次', () => {

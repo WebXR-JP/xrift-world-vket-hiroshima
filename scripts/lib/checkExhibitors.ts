@@ -1,16 +1,47 @@
 import { ATLAS_VARIANTS } from '../../src/components/Booths/constants.ts'
-import type { Exhibitor, ModelPlacement } from '../../src/exhibitors/index.ts'
+import { type Exhibitor, MODEL_PLACEMENTS } from '../../src/exhibitors/index.ts'
 
 /** 必ず入れる公開項目。ワールドは公開リポジトリなので、これと任意項目以外が混ざっていたら取り込まない */
 const PUBLIC_KEYS = ['id', 'name', 'description', 'url', 'shortUrl'] as const satisfies readonly (keyof Exhibitor)[]
 /** 入っていてもよい任意の公開項目（動画・3D オブジェクト） */
-const OPTIONAL_KEYS = ['videoUrl', 'modelUrl', 'modelPlacement'] as const satisfies readonly (keyof Exhibitor)[]
-const MODEL_PLACEMENTS: readonly ModelPlacement[] = ['table', 'left', 'right']
+const OPTIONAL_KEYS = ['videoUrl', 'models'] as const satisfies readonly (keyof Exhibitor)[]
+/** 3D オブジェクト 1 つ分の項目。これ以外のキーは取り込まない */
+const MODEL_KEYS = ['modelUrl', 'modelPlacement', 'modelScale'] as const
+const MODEL_MAX = 3
+const MODEL_SCALE_MIN = 0.3
+const MODEL_SCALE_MAX = 1.5
 
 /** 現地の QR に入れる転送 URL の上限。これより長いと QR の点が細かくなり、スクリーン越しに読みにくくなる */
 export const SHORT_URL_MAX = 80
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+const checkModel = (item: unknown, at: string, seen: Set<string>, errors: string[]) => {
+  if (!isRecord(item)) {
+    errors.push(`${at}: 3D オブジェクトの項目の集まりではありません`)
+    return
+  }
+  // 値には担当者名などが入っているかもしれないので、項目の名前だけを出す
+  const extra = Object.keys(item).filter((k) => !(MODEL_KEYS as readonly string[]).includes(k))
+  if (extra.length > 0) errors.push(`${at}: 公開しない項目が入っています（${extra.join('、')}）`)
+  const url = item.modelUrl
+  if (typeof url !== 'string') errors.push(`${at}: modelUrl が文字列ではありません`)
+  else if (!url.startsWith('https://')) errors.push(`${at}: modelUrl が https:// で始まっていません`)
+  const placement = item.modelPlacement
+  if (typeof placement !== 'string' || !(MODEL_PLACEMENTS as readonly string[]).includes(placement)) {
+    errors.push(`${at}: modelPlacement が ${MODEL_PLACEMENTS.join('・')} のどれでもありません`)
+  } else if (seen.has(placement)) {
+    errors.push(`${at}: 同じ置き場所（${placement}）に 3D オブジェクトが重なっています`)
+  } else {
+    seen.add(placement)
+  }
+  if ('modelScale' in item) {
+    const scale = item.modelScale
+    if (typeof scale !== 'number' || !Number.isFinite(scale) || scale < MODEL_SCALE_MIN || scale > MODEL_SCALE_MAX) {
+      errors.push(`${at}: modelScale が ${MODEL_SCALE_MIN}〜${MODEL_SCALE_MAX} の数値ではありません`)
+    }
+  }
+}
 
 const checkOne = (item: unknown, at: string): string[] => {
   if (!isRecord(item)) return [`${at}: 項目の集まりではありません`]
@@ -34,20 +65,22 @@ const checkOne = (item: unknown, at: string): string[] => {
     if (!item.shortUrl.startsWith('https://')) errors.push(`${at}: shortUrl が https:// で始まっていません`)
     if (item.shortUrl.length > SHORT_URL_MAX) errors.push(`${at}: shortUrl が ${SHORT_URL_MAX} 字を超えています`)
   }
-  for (const key of ['videoUrl', 'modelUrl'] as const) {
-    if (!(key in item)) continue
-    const v = item[key]
-    if (typeof v !== 'string') errors.push(`${at}: ${key} が文字列ではありません`)
-    else if (!v.startsWith('https://')) errors.push(`${at}: ${key} が https:// で始まっていません`)
+  if ('videoUrl' in item) {
+    const v = item.videoUrl
+    if (typeof v !== 'string') errors.push(`${at}: videoUrl が文字列ではありません`)
+    else if (!v.startsWith('https://')) errors.push(`${at}: videoUrl が https:// で始まっていません`)
   }
-  if ('modelPlacement' in item) {
-    const v = item.modelPlacement
-    if (typeof v !== 'string' || !(MODEL_PLACEMENTS as readonly string[]).includes(v)) {
-      errors.push(`${at}: modelPlacement が ${MODEL_PLACEMENTS.join('・')} のどれでもありません`)
+  if ('models' in item) {
+    const models = item.models
+    if (!Array.isArray(models)) {
+      errors.push(`${at}: models が配列ではありません`)
+    } else {
+      if (models.length > MODEL_MAX) {
+        errors.push(`${at}: 3D オブジェクトは ${MODEL_MAX} つまでです（${models.length} 個）`)
+      }
+      const seen = new Set<string>()
+      models.forEach((model, j) => checkModel(model, `${at} の 3D オブジェクト ${j + 1} 個目`, seen, errors))
     }
-  }
-  if (('modelUrl' in item) !== ('modelPlacement' in item)) {
-    errors.push(`${at}: modelUrl と modelPlacement は両方あるか両方無いかのどちらかです`)
   }
   return errors
 }
@@ -63,15 +96,22 @@ export const checkExhibitors = (data: unknown): { exhibitors: Exhibitor[]; error
   if (new Set(ids).size !== ids.length) errors.push('exhibitors.json: id が重なっています')
   if (errors.length > 0) return { exhibitors: [], errors }
   return {
-    exhibitors: (data as Exhibitor[]).map(({ id, name, description, url, shortUrl, videoUrl, modelUrl, modelPlacement }) => ({
+    exhibitors: (data as Exhibitor[]).map(({ id, name, description, url, shortUrl, videoUrl, models }) => ({
       id,
       name,
       description,
       url,
       shortUrl,
       ...(videoUrl !== undefined ? { videoUrl } : {}),
-      ...(modelUrl !== undefined ? { modelUrl } : {}),
-      ...(modelPlacement !== undefined ? { modelPlacement } : {}),
+      ...(models !== undefined
+        ? {
+            models: models.map(({ modelUrl, modelPlacement, modelScale }) => ({
+              modelUrl,
+              modelPlacement,
+              ...(modelScale !== undefined ? { modelScale } : {}),
+            })),
+          }
+        : {}),
     })),
     errors: [],
   }
