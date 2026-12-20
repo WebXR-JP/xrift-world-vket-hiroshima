@@ -2,12 +2,18 @@ import { Interactable, useConfirm } from '@xrift/world-components'
 import { useCallback, useEffect, useMemo } from 'react'
 import { BoxGeometry, MeshBasicMaterial } from 'three'
 import { useShowcase } from '../../../Showcase'
-import { BOOTH } from '../../constants'
+import { BOOTH, DESCRIPTION_BOARD } from '../../constants'
 import type { BoothPlacement } from '../../layout'
-import { type LinkTarget, boothLinkTarget, linkConfirmOptions, linkInteractionText } from '../../link'
+import {
+  BOOTH_LINK_ID_PREFIX,
+  BOOTH_PANEL_LINK_ID_PREFIX,
+  type LinkTarget,
+  boothLinkIndex,
+  boothLinkTarget,
+  linkConfirmOptions,
+  linkInteractionText,
+} from '../../link'
 import { clothFrame, tableArea, tableTopY } from '../../table'
-
-const ID_PREFIX = 'vket-booth-link-'
 
 type Props = {
   /** 段のブースの並びと、最後に広場のブース */
@@ -27,8 +33,9 @@ const hitBox = () => {
 }
 
 /**
- * 机（布）を押すと、確認してから出展者のサイトを新しいタブで開く。
+ * 机の布か、左の脇の紹介パネルを押すと、確認してから出展者のサイトを新しいタブで開く。
  * 当たりは見えないメッシュ（visible=false は描かれないのでドローコールが増えないが、レイは当たる）。
+ * パネルはブースのローカルで幅 1.1 × 高さ 0.9m・中心 1.0m・30° 内向き（表示している絵と同じ位置・向き）。
  * ブランクブースには置かない（照準の文字も出さない）
  */
 export const BoothLinks = ({ placements }: Props) => {
@@ -36,6 +43,10 @@ export const BoothLinks = ({ placements }: Props) => {
   const { requestConfirm } = useConfirm()
   const box = useMemo(hitBox, [])
   const geometry = useMemo(() => new BoxGeometry(...box.size), [box])
+  const panelGeometry = useMemo(
+    () => new BoxGeometry(DESCRIPTION_BOARD.width, DESCRIPTION_BOARD.height, 0.04),
+    [],
+  )
   const material = useMemo(() => new MeshBasicMaterial(), [])
 
   const targets = useMemo(() => {
@@ -53,7 +64,8 @@ export const BoothLinks = ({ placements }: Props) => {
 
   const handleInteract = useCallback(
     (id: string) => {
-      const target = targets[Number(id.slice(ID_PREFIX.length))]
+      const index = boothLinkIndex(id)
+      const target = index === null ? undefined : targets[index]
       if (target) void open(target)
     },
     [targets, open],
@@ -62,9 +74,10 @@ export const BoothLinks = ({ placements }: Props) => {
   useEffect(
     () => () => {
       geometry.dispose()
+      panelGeometry.dispose()
       material.dispose()
     },
-    [geometry, material],
+    [geometry, panelGeometry, material],
   )
 
   return (
@@ -75,11 +88,24 @@ export const BoothLinks = ({ placements }: Props) => {
         return (
           <group key={i} position={p.position} rotation={[0, p.rotationY, 0]}>
             <Interactable
-              id={`${ID_PREFIX}${i}`}
+              id={`${BOOTH_LINK_ID_PREFIX}${i}`}
               onInteract={handleInteract}
               interactionText={linkInteractionText(target.host)}
             >
               <mesh geometry={geometry} material={material} position={box.center} visible={false} />
+            </Interactable>
+            <Interactable
+              id={`${BOOTH_PANEL_LINK_ID_PREFIX}${i}`}
+              onInteract={handleInteract}
+              interactionText={linkInteractionText(target.host)}
+            >
+              <mesh
+                geometry={panelGeometry}
+                material={material}
+                position={[DESCRIPTION_BOARD.x, DESCRIPTION_BOARD.centerY, DESCRIPTION_BOARD.z]}
+                rotation={[0, DESCRIPTION_BOARD.rotationY, 0]}
+                visible={false}
+              />
             </Interactable>
           </group>
         )

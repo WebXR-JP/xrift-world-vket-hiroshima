@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { EXHIBITORS } from '../../../exhibitors'
-import { boothLinkTarget, linkConfirmOptions, linkHost, linkInteractionText } from '../link'
+import {
+  BOOTH_LINK_ID_PREFIX,
+  BOOTH_PANEL_LINK_ID_PREFIX,
+  boothLinkIndex,
+  boothLinkTarget,
+  linkConfirmOptions,
+  linkHost,
+  linkInteractionText,
+} from '../link'
 
 describe('linkHost', () => {
   it('ドメイン名を取り出し、先頭の www. を外す', () => {
@@ -32,5 +40,20 @@ describe('boothLinkTarget', () => {
   it('出展者のブースは、その出展者のサイト。ブランクブースは null', () => {
     expect(boothLinkTarget(0)).toMatchObject({ name: EXHIBITORS[0].name, url: EXHIBITORS[0].url })
     expect(boothLinkTarget(EXHIBITORS.length)).toBeNull()
+  })
+})
+
+describe('boothLinkIndex', () => {
+  it('機の布と左の脇のパネルの Interactable の id から、ブースの番号を読む', () => {
+    expect(boothLinkIndex(`${BOOTH_LINK_ID_PREFIX}0`)).toBe(0)
+    expect(boothLinkIndex(`${BOOTH_LINK_ID_PREFIX}12`)).toBe(12)
+    expect(boothLinkIndex(`${BOOTH_PANEL_LINK_ID_PREFIX}7`)).toBe(7)
+  })
+
+  it('知らない・壊れた id は null', () => {
+    expect(boothLinkIndex('vket-booth-link-')).toBeNull()
+    expect(boothLinkIndex('vket-booth-link-x')).toBeNull()
+    expect(boothLinkIndex('vket-booth-panel-link-1x')).toBeNull()
+    expect(boothLinkIndex('vket-other-1')).toBeNull()
   })
 })

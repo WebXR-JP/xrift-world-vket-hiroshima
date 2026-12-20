@@ -1,8 +1,22 @@
 /**
- * ブースの机（布とポップの札）から、出展者のサイトを開くときの文言。
+ * ブースの机の布と、左の脇の紹介パネルから、出展者のサイトを開くときの文言。
  * 開く前に必ず確認を挟む（いきなり別のサイトへ飛ばさないため。iOS のポップアップのブロックにも掛からない）
  */
 import { exhibitorForBooth } from '../../exhibitors'
+
+/** 機の布と左の脇の紹介パネルの Interactable の id の頭。あとにブースの並びの番号が続く */
+export const BOOTH_LINK_ID_PREFIX = 'vket-booth-link-'
+export const BOOTH_PANEL_LINK_ID_PREFIX = 'vket-booth-panel-link-'
+
+/** Interactable の id からブースの並びの番号を読む。読めなければ null */
+export const boothLinkIndex = (id: string): number | null => {
+  for (const prefix of [BOOTH_LINK_ID_PREFIX, BOOTH_PANEL_LINK_ID_PREFIX]) {
+    if (!id.startsWith(prefix)) continue
+    const suffix = id.slice(prefix.length)
+    return /^\d+$/.test(suffix) ? Number(suffix) : null
+  }
+  return null
+}
 
 /** URL のドメイン名（先頭の www. は外す）。https でない・読めない URL は null（開かない） */
 export const linkHost = (url: string): string | null => {
