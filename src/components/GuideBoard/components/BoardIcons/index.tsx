@@ -1,11 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { Color, type InstancedBufferAttribute, type InstancedMesh, Matrix4, MeshBasicMaterial, RingGeometry } from 'three'
-import { atlasCellForBooth } from '../../../../exhibitors'
-import { useBoothAtlas } from '../../../../hooks/useBakedTextures'
-import { atlasCellOffset } from '../../../Booths/constants'
+import { useBoardAtlas } from '../../../../hooks/useBakedTextures'
 import { createAtlasMaterial } from '../../../Booths/material'
 import { BOARD_COLORS } from '../../colors'
-import { BIG_ICON, ICON_COUNT, ICON_RADIUS, ICON_Z, buildIconGeometry, iconMatrix, isBlankIcon } from '../../icons'
+import { BIG_ICON, ICON_COUNT, ICON_RADIUS, ICON_Z, buildIconGeometry, iconMatrix, iconOffset, isBlankIcon } from '../../icons'
 import { SELECTED_SCALE } from '../../layout'
 
 type Props = {
@@ -17,10 +15,10 @@ const RING_POSITION_Z = ICON_Z + 0.001
 
 /**
  * ブースのアイコン（33 個を InstancedMesh 1 つで。ブランクブースは「＋」）と、選ばれているアイコンを囲む黄色い輪。
- * 絵はブースと同じアトラスから切り抜くので、テクスチャは増えない
+ * 絵は案内板の絵（board-atlas.webp）に写した小物の区画から切り抜く（出展名・広場の QR とテクスチャを共有する）
  */
 export const BoardIcons = ({ shownBooth }: Props) => {
-  const atlas = useBoothAtlas()
+  const atlas = useBoardAtlas()
   const iconsRef = useRef<InstancedMesh>(null)
   const geometry = useMemo(() => buildIconGeometry(), [])
   const material = useMemo(() => createAtlasMaterial(atlas), [atlas])
@@ -47,7 +45,7 @@ export const BoardIcons = ({ shownBooth }: Props) => {
     mesh.instanceMatrix.needsUpdate = true
     mesh.computeBoundingSphere()
     const offsets = geometry.getAttribute('atlasOffset') as InstancedBufferAttribute
-    offsets.setXY(BIG_ICON, ...atlasCellOffset(atlasCellForBooth(shownBooth)))
+    offsets.setXY(BIG_ICON, ...iconOffset(shownBooth))
     offsets.needsUpdate = true
   }, [geometry, shownBooth])
 

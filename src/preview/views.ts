@@ -1,10 +1,10 @@
-import { BOOTH_COUNTS } from '../constants'
+import { BOOTH_COUNTS, VENUE, polar } from '../constants'
 import { transformY } from '../utils/colliderBox'
 import { type BoothPlacement, EXHIBIT_BOOTHS, computeBoothLayout } from '../components/Booths/layout'
 import { BOARD, boardYaw } from '../components/GuideBoard/layout'
 import { exhibitorIndexForBooth } from '../exhibitors'
 
-export type PreviewViewName = 'overview' | 'camera' | 'booth' | 'blank' | 'board'
+export type PreviewViewName = 'overview' | 'camera' | 'booth' | 'blank' | 'board' | 'tier'
 
 export type PreviewView = {
   name: PreviewViewName
@@ -46,6 +46,21 @@ const boardView = (): PreviewView => ({
   aspect: 16 / 9,
 })
 
+/**
+ * 2 段目の通路に立ち、段に沿って反対の側を見る（ブースがいちばん多く近くに入る。大きい絵の数とドローコールを確かめるため）
+ */
+const tierView = (): PreviewView => {
+  const tier = VENUE.tiers[1]
+  const walk = tier.rIn + 2
+  return {
+    name: 'tier',
+    position: polar(walk, -0.9, tier.y + 1.6),
+    target: polar(walk, 0.5, tier.y + 1.2),
+    fov: 60,
+    aspect: 16 / 9,
+  }
+}
+
 /** 見本 01〜03 と同じ構図の固定カメラ */
 export const resolvePreviewView = (name: string | null): PreviewView => {
   switch (name) {
@@ -57,6 +72,8 @@ export const resolvePreviewView = (name: string | null): PreviewView => {
       return blankView()
     case 'board':
       return boardView()
+    case 'tier':
+      return tierView()
     default:
       return { name: 'overview', position: [0, 18, 40], target: [0, 3.5, -14], fov: 52, aspect: 16 / 9 }
   }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { EXHIBIT_BOOTHS } from '../../components/Booths/layout'
+import { VENUE } from '../../constants'
 import { EXHIBITORS } from '../../exhibitors'
 import { resolvePreviewView } from '../views'
 
@@ -28,5 +29,12 @@ describe('resolvePreviewView', () => {
     const v = resolvePreviewView('blank')
     expect(v.name).toBe(EXHIBITORS.length < EXHIBIT_BOOTHS.length ? 'blank' : 'booth')
     expect(Math.hypot(v.target[0], v.target[2])).toBeGreaterThan(12)
+  })
+
+  it('段の中の絵は 2 段目の通路の目の高さから、同じ段の反対の側を見る', () => {
+    const v = resolvePreviewView('tier')
+    expect(v.position[1]).toBeCloseTo(VENUE.tiers[1].y + 1.6)
+    expect(Math.hypot(v.position[0], v.position[2])).toBeGreaterThan(VENUE.tiers[1].rIn)
+    expect(Math.sign(v.target[0])).toBe(-Math.sign(v.position[0]))
   })
 })

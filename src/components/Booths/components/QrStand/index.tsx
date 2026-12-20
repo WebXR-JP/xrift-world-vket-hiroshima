@@ -3,7 +3,7 @@ import { useDefaultFont } from '@xrift/world-components'
 import { useEffect, useLayoutEffect, useMemo } from 'react'
 import { type BufferAttribute, type Material, MeshBasicMaterial, PlaneGeometry } from 'three'
 import { exhibitorIndexForBooth } from '../../../../exhibitors'
-import { useBoothAtlas } from '../../../../hooks/useBakedTextures'
+import { useBoardAtlas } from '../../../../hooks/useBakedTextures'
 import { useShowcase } from '../../../Showcase'
 import { boothLinkTarget } from '../../link'
 import { QR_STAND, qrCardCenter, qrCardUvs, qrStandCenterY, qrStandPlacement, qrTextBand } from '../../qrStand'
@@ -26,12 +26,12 @@ const CM = 100
 
 /**
  * 広場のブースの横の、映している出展者のページの QR。出展者が替わったら UV を差し替える。
- * QR の絵はアトラスに入れてあり（取り込みで描く）、テクスチャは増えない。URL の無い出展者では出さない
+ * QR の絵は案内板の絵（board-atlas.webp）に入れてあり（取り込みで描く）、案内板とテクスチャを共有する。URL の無い出展者では出さない
  */
 export const QrStand = ({ material }: Props) => {
   const fontFamilies = useDefaultFont(['ja'])
   const { shownBooth } = useShowcase()
-  const atlas = useBoothAtlas()
+  const atlas = useBoardAtlas()
   const body = useMemo(buildQrStandGeometry, [])
   const card = useMemo(() => new PlaneGeometry(QR_STAND.card, QR_STAND.card), [])
   const cardMaterial = useMemo(() => new MeshBasicMaterial({ map: atlas }), [atlas])

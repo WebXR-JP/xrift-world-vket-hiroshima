@@ -28,6 +28,13 @@ describe('ブースの飾り付け', () => {
     expect(a.books.cells).toHaveLength(a.books.matrices.length)
   })
 
+  it('インスタンスごとに、どのブースのものかを持つ（大きい絵のブースの部品を隠すため）', () => {
+    const sets = boothInstanceSets(PLACEMENTS, boothDresses(PLACEMENTS, 0))
+    expect(sets.books.owners).toHaveLength(sets.books.matrices.length)
+    expect(sets.books.owners.slice(0, BOOKS_PER_BOOTH + 1)).toEqual([...Array(BOOKS_PER_BOOTH).fill(0), 1])
+    expect(sets.base.owners).toEqual(PLACEMENTS.map((_, i) => i))
+  })
+
   it('ブランクブースの札は、机の上に立つ', () => {
     const p = new Vector3().setFromMatrixPosition(clothMatrix(true))
     expect(p.y).toBeCloseTo(tableTopY() + PLACARD.height)

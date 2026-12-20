@@ -1,5 +1,5 @@
 import QRCode from 'qrcode'
-import { ATLAS_QR } from '../../src/components/Booths/constants.ts'
+import { BOARD_QR } from '../../src/components/Booths/boardAtlas.ts'
 
 /** QR の点の色。案内板の紺（ブースの床の色）にそろえる。白との差は十分にある */
 const DARK = [0x2a, 0x25, 0x60] as const
@@ -17,14 +17,14 @@ export const qrModules = (url: string): boolean[][] => {
 }
 
 /** 点 i の始まりの px。版によらず、同じ大きさの四角に広げる（点の幅は 1px ほど違ってよい） */
-const edge = (i: number, n: number, inner: number): number => ATLAS_QR.quiet + Math.round((i * inner) / n)
+const edge = (i: number, n: number, inner: number): number => BOARD_QR.quiet + Math.round((i * inner) / n)
 
-/** QR 1 組の絵（RGB の生のバイト列、ATLAS_QR.size 四方）。外側の白い余白も含む */
+/** QR 1 組の絵（RGB の生のバイト列、BOARD_QR.size 四方）。外側の白い余白も含む */
 export const drawQrTile = (url: string): Buffer => {
   const modules = qrModules(url)
   const n = modules.length
-  const size = ATLAS_QR.size
-  const inner = size - ATLAS_QR.quiet * 2
+  const size = BOARD_QR.size
+  const inner = size - BOARD_QR.quiet * 2
   const out = Buffer.alloc(size * size * 3)
   for (let i = 0; i < size * size; i++) out.set(LIGHT, i * 3)
   for (let r = 0; r < n; r++) {

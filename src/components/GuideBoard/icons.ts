@@ -1,6 +1,6 @@
 import { type BufferAttribute, type BufferGeometry, CircleGeometry, InstancedBufferAttribute, Matrix4 } from 'three'
-import { atlasCellForBooth, exhibitorIndexForBooth } from '../../exhibitors'
-import { atlasCellOffset, atlasIconUv } from '../Booths/constants'
+import { EXHIBITORS, atlasCellForBooth, exhibitorIndexForBooth } from '../../exhibitors'
+import { boardAtlasLayout, boardIconOffset, boardIconUv } from '../Booths/boardAtlas'
 import { EXHIBIT_BOOTHS } from '../Booths/layout'
 import { BLANK_SCALE, ICON_DIAMETER, PANEL_PARTS, SELECTED_SCALE, boardIconPosition, boardToLocal } from './layout'
 
@@ -11,16 +11,22 @@ export const ICON_RADIUS = ICON_DIAMETER / 200
 /** アイコンを板の面から浮かせる（m） */
 export const ICON_Z = 0.004
 
-/** アトラスの小物の区画に描いたアイコンの円を貼った円。インスタンスごとに、そのブースの絵のセルへずらす */
+/** 案内板の絵（board-atlas.webp）の割り付け */
+const BOARD_ATLAS = boardAtlasLayout(EXHIBITORS.length)
+
+/** ブースの番号のアイコンの、セル 0 のアイコンからのずらし（UV） */
+export const iconOffset = (boothIndex: number): [number, number] => boardIconOffset(BOARD_ATLAS, atlasCellForBooth(boothIndex))
+
+/** 案内板の絵に写した小物の区画の、アイコンの円を貼った円。インスタンスごとに、そのブースのアイコンへずらす */
 export const buildIconGeometry = (): BufferGeometry => {
   const geometry = new CircleGeometry(ICON_RADIUS, 40)
   const uv = geometry.getAttribute('uv') as BufferAttribute
-  const icon = atlasIconUv()
+  const icon = boardIconUv(BOARD_ATLAS)
   for (let i = 0; i < uv.count; i++) {
     uv.setXY(i, icon.u + (uv.getX(i) - 0.5) * 2 * icon.ru, icon.v + (uv.getY(i) - 0.5) * 2 * icon.rv)
   }
   const offsets = new Float32Array(ICON_COUNT * 2)
-  EXHIBIT_BOOTHS.forEach((_, i) => offsets.set(atlasCellOffset(atlasCellForBooth(i)), i * 2))
+  EXHIBIT_BOOTHS.forEach((_, i) => offsets.set(iconOffset(i), i * 2))
   geometry.setAttribute('atlasOffset', new InstancedBufferAttribute(offsets, 2))
   return geometry
 }

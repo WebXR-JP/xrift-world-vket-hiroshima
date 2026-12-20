@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ATLAS_LABELS } from '../../Booths/constants'
+import { BOARD_LABEL } from '../../Booths/boardAtlas'
 import { EXHIBIT_BOOTHS } from '../../Booths/layout'
 import { BOARD, ICON_DIAMETER, PANEL, PANEL_PARTS, boardIconPosition, boardToLocal, boardYaw, mapRadii } from '../layout'
 
@@ -51,7 +51,7 @@ describe('出展名の絵', () => {
     expect(name.left).toBeGreaterThan(PANEL.left)
     expect(name.left + name.width).toBeLessThan(PANEL.right)
     expect(name.top).toBeGreaterThanOrEqual(bigIcon.v + bigIcon.diameter / 2)
-    expect(name.width / name.height).toBeCloseTo(ATLAS_LABELS.w / ATLAS_LABELS.h)
+    expect(name.width / name.height).toBeCloseTo(BOARD_LABEL.w / BOARD_LABEL.h)
   })
 })
 

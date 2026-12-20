@@ -61,6 +61,7 @@ beforeEach(() => {
   put(join(root, 'assets-src/exhibitors/panels/old.png'), 'old')
   put(join(root, 'src/exhibitors/exhibitors.json'), '[]')
   put(join(root, 'public/booth-atlas.webp'), 'old atlas')
+  put(join(root, 'public/booth-hd/9.webp'), 'old hd')
 })
 
 afterEach(() => rmSync(work, { recursive: true, force: true }))
@@ -79,16 +80,18 @@ describe('出展データの取り込み', () => {
       'assets-src/exhibitors/labels/ex-1.png',
       'assets-src/exhibitors/panels/ex-0.png',
       'assets-src/exhibitors/panels/ex-1.png',
+      'public/board-atlas.webp',
       'public/booth-atlas.webp',
+      'public/booth-hd/0.webp',
+      'public/booth-hd/1.webp',
+      'public/booth-hd/2.webp',
       'src/exhibitors/exhibitors.json',
     ])
     expect(JSON.parse(readFileSync(join(root, 'src/exhibitors/exhibitors.json'), 'utf8'))).toEqual(items(2))
-    expect(await sharp(join(root, 'public/booth-atlas.webp')).metadata()).toMatchObject({
-      format: 'webp',
-      width: 4096,
-      height: 4096,
-      hasAlpha: false,
-    })
+    const meta = (file: string) => sharp(join(root, 'public', file)).metadata()
+    expect(await meta('booth-atlas.webp')).toMatchObject({ format: 'webp', width: 1024, height: 1024, hasAlpha: false })
+    expect(await meta('booth-hd/2.webp')).toMatchObject({ format: 'webp', width: 1024, height: 512, hasAlpha: false })
+    expect(await meta('board-atlas.webp')).toMatchObject({ format: 'webp', width: 2048, hasAlpha: false })
   })
 
   it('取り込んだもの（assets-src/exhibitors）から組み直せる', async () => {
@@ -97,7 +100,7 @@ describe('出展データの取り込み', () => {
     const before = snapshot(root)
     await importExhibitors(join(root, 'assets-src/exhibitors'), root)
     expect(snapshot(root)).toEqual(before)
-    // 4096 × 4096 のアトラスを 2 回書き出すので、既定の 5 秒では足りないことがある
+    // 絵を 2 回ずつ書き出すので、既定の 5 秒では足りないことがある
   }, 20000)
 
   it.each<[string, () => void, string]>([

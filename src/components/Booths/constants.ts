@@ -51,9 +51,10 @@ export const BOOTH_COLORS = {
 } as const
 
 /**
- * アトラス 1 枚（px）。上は出展者 1 組分の区画（1024 × 472）を 4 列 × 7 行、その下に広場のブースの QR、
- * 一番下に案内板に出す出展名の絵。
- * 区画の絵は入稿システム（xrift-vket-hiroshima-entry）が描く。大きさと割り付けは、向こうの
+ * ブースの絵の割り付け（px）。出展者 1 組分の区画（セル、1024 × 472）を 4 列 × 7 行に並べた 4096 × 4096 の広さで考える。
+ * 絵を貼るジオメトリの UV は、この広さの中のセル 0 を指す。
+ * 実際の絵はこの割り付けから取り込みで作り分ける: 全ブースの小さい絵（SMALL_ATLAS）と、セルごとの大きい絵（HD_CELL）。
+ * セルの絵は入稿システム（xrift-vket-hiroshima-entry）が描く。セルの大きさは、向こうの
  * src/shared/boothPanel/atlas.ts と同じ値にする
  */
 export const ATLAS = {
@@ -65,16 +66,24 @@ export const ATLAS = {
   rows: 7,
 } as const
 
-export const ATLAS_LABELS = { top: 3776, w: 512, h: 80, cols: 8, rows: 4 } as const
-
 /** 出展者の上限（段のブースの数）。区画はこれより多く取ってあり、出展者が足りないときはブランクブースの絵を 1 つ足す */
 export const ATLAS_VARIANTS = 26
 
+/** 絵のあるセルの数。出展者の次の 1 つがブランクブースの絵（上限までそろったら無い） */
+export const atlasCellCount = (exhibitorCount: number): number => Math.min(exhibitorCount + 1, ATLAS_VARIANTS)
+
 /**
- * 広場のブースの案内板に出す、出展者の URL の QR（1 組 236 × 236）。13 列 × 2 行。
- * 取り込みのコマンドが描く。QR の点は quiet の内側に広げ、外側は白い余白（隣の絵がにじまないように）
+ * 全ブースの小さい絵（1024 × 1024）。セルの並び（4 列 × 7 行）は割り付けと同じで、1 つのセルの枠は 256 × 128。
+ * セルの絵は 1/4 ほどに縮めて（248 × 118）枠の中に置き、まわりを絵の端の色で埋める。
+ * 枠の大きさを 2 の累乗にそろえ、遠くでミップマップが隣のセルの色を拾わないようにするため
  */
-export const ATLAS_QR = { top: 3304, size: 236, quiet: 16, cols: 13, rows: 2 } as const
+export const SMALL_ATLAS = { size: 1024, slotW: 256, slotH: 128, cellW: 248, cellH: 118, padX: 4, padY: 5 } as const
+
+/** セルの大きい絵（1024 × 512）。セル 1 つ（1024 × 472）を左上に置き、下の余りは絵の下の端の色で埋める */
+export const HD_CELL = { width: 1024, height: 512, dir: 'booth-hd' } as const
+
+/** セルの大きい絵のファイル（public/ の中） */
+export const hdCellFile = (cell: number): string => `${HD_CELL.dir}/${cell}.webp`
 
 export type AtlasRegion = { x: number; y: number; w: number; h: number }
 
@@ -98,48 +107,14 @@ export const ATLAS_REGIONS = {
 
 /**
  * 小物の区画の丸いアイコン（白い縁を含む）。区画の幅・高さに対する割合（半径は幅に対する割合）。
- * 案内板のアイコンも、ここを切り抜いて使う（テクスチャを増やさないため）
+ * 案内板のアイコンは、取り込みでこの区画を案内板の絵（boardAtlas.ts）へ写し、そこから切り抜く
  */
 export const ATLAS_ICON = { cx: 0.5, cy: 0.5, r: 0.4 } as const
 
-/** セルの範囲（アトラスの中の px） */
+/** セルの範囲（割り付けの中の px） */
 export const atlasCellRegion = (cell: number): AtlasRegion => ({
   x: (cell % ATLAS.cols) * ATLAS.cellW,
   y: Math.floor(cell / ATLAS.cols) * ATLAS.cellH,
   w: ATLAS.cellW,
   h: ATLAS.cellH,
 })
-
-/** 出展者の番号の、出展名の絵の範囲（アトラスの中の px） */
-export const atlasLabelRegion = (exhibitorIndex: number): AtlasRegion => ({
-  x: (exhibitorIndex % ATLAS_LABELS.cols) * ATLAS_LABELS.w,
-  y: ATLAS_LABELS.top + Math.floor(exhibitorIndex / ATLAS_LABELS.cols) * ATLAS_LABELS.h,
-  w: ATLAS_LABELS.w,
-  h: ATLAS_LABELS.h,
-})
-
-/** 出展者の番号の、QR の範囲（アトラスの中の px） */
-export const atlasQrRegion = (exhibitorIndex: number): AtlasRegion => ({
-  x: (exhibitorIndex % ATLAS_QR.cols) * ATLAS_QR.size,
-  y: ATLAS_QR.top + Math.floor(exhibitorIndex / ATLAS_QR.cols) * ATLAS_QR.size,
-  w: ATLAS_QR.size,
-  h: ATLAS_QR.size,
-})
-
-/** アトラスのセルのずらし（UV）。絵のジオメトリの UV はセル 0 を指す */
-export const atlasCellOffset = (cell: number): [number, number] => {
-  const { x, y } = atlasCellRegion(cell)
-  return [x / ATLAS.width, -y / ATLAS.height]
-}
-
-/** セル 0 の中のアイコンの円の中心と半径（UV）。アトラスの縦横が違うときのため、半径も縦と横を分ける */
-export const atlasIconUv = (): { u: number; v: number; ru: number; rv: number } => {
-  const R = ATLAS_REGIONS.goods
-  const r = ATLAS_ICON.r * R.w
-  return {
-    u: (R.x + ATLAS_ICON.cx * R.w) / ATLAS.width,
-    v: 1 - (R.y + ATLAS_ICON.cy * R.h) / ATLAS.height,
-    ru: r / ATLAS.width,
-    rv: r / ATLAS.height,
-  }
-}

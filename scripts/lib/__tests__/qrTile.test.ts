@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ATLAS_QR } from '../../../src/components/Booths/constants'
+import { BOARD_QR } from '../../../src/components/Booths/boardAtlas'
 import { drawQrTile, qrModules } from '../qrTile'
 
 describe('QR', () => {
@@ -19,7 +19,7 @@ describe('QR', () => {
 
   it('絵は決まった大きさで、外側の余白は白、左上は位置合わせの黒い角', () => {
     const tile = drawQrTile('https://example.com/a')
-    const { size, quiet } = ATLAS_QR
+    const { size, quiet } = BOARD_QR
     expect(tile).toHaveLength(size * size * 3)
     const px = (x: number, y: number) => tile[(y * size + x) * 3]
     expect(px(quiet - 1, quiet - 1)).toBe(0xff)

@@ -1,19 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildBackdropGeometry, buildBookGeometry, buildGoodsGeometry, buildPopGeometry } from '../artGeometry'
 import { buildClothGeometry } from '../cloth'
-import {
-  ATLAS,
-  ATLAS_ICON,
-  ATLAS_LABELS,
-  ATLAS_QR,
-  ATLAS_REGIONS,
-  ATLAS_VARIANTS,
-  atlasCellOffset,
-  atlasCellRegion,
-  atlasIconUv,
-  atlasLabelRegion,
-  atlasQrRegion,
-} from '../constants'
+import { ATLAS, ATLAS_REGIONS, ATLAS_VARIANTS, atlasCellCount, atlasCellRegion } from '../constants'
 import { buildBoothStructureGeometry, regionUvs } from '../geometry'
 
 const quads = (g: ReturnType<typeof buildBookGeometry>) => (g.getIndex()?.count ?? 0) / 6
@@ -40,38 +28,18 @@ describe('アトラス', () => {
     expect(tr).toEqual([ATLAS.cellW / ATLAS.width, 1])
   })
 
-  it('区画（ブランク 1 つを含む）・QR・出展名の絵が、出展者 26 組分、重ならずに収まる', () => {
+  it('セル（ブランク 1 つを含む）が、出展者 26 組分、割り付けの中に収まる', () => {
     expect(ATLAS_VARIANTS).toBe(26)
     expect(ATLAS.cols * ATLAS.rows).toBeGreaterThanOrEqual(ATLAS_VARIANTS)
-    expect(ATLAS_QR.cols * ATLAS_QR.rows).toBeGreaterThanOrEqual(ATLAS_VARIANTS)
-    expect(ATLAS_LABELS.cols * ATLAS_LABELS.rows).toBeGreaterThanOrEqual(ATLAS_VARIANTS)
     expect(ATLAS.cols * ATLAS.cellW).toBe(ATLAS.width)
-    expect(ATLAS.rows * ATLAS.cellH).toBe(ATLAS_QR.top)
-    expect(ATLAS_QR.cols * ATLAS_QR.size).toBeLessThanOrEqual(ATLAS.width)
-    expect(ATLAS_QR.top + ATLAS_QR.rows * ATLAS_QR.size).toBe(ATLAS_LABELS.top)
-    expect(ATLAS_LABELS.cols * ATLAS_LABELS.w).toBe(ATLAS.width)
-    expect(ATLAS_LABELS.top + ATLAS_LABELS.rows * ATLAS_LABELS.h).toBe(ATLAS.height)
+    expect(ATLAS.rows * ATLAS.cellH).toBeLessThanOrEqual(ATLAS.height)
     expect(atlasCellRegion(ATLAS_VARIANTS - 1)).toMatchObject({ x: 1024, y: 6 * 472 })
-    expect(atlasQrRegion(ATLAS_VARIANTS - 1)).toEqual({ x: 12 * 236, y: 3304 + 236, w: 236, h: 236 })
-    expect(atlasLabelRegion(ATLAS_VARIANTS - 1)).toEqual({ x: 512, y: 4016, w: 512, h: 80 })
   })
 
-  it('セル 0 の UV にずらしを足すと、そのセルの UV になる', () => {
-    const { backdrop } = ATLAS_REGIONS
-    const cell = atlasCellRegion(13)
-    const [du, dv] = atlasCellOffset(13)
-    const direct = regionUvs({ ...backdrop, x: cell.x + backdrop.x, y: cell.y + backdrop.y })
-    regionUvs(backdrop).forEach(([u, v], i) => {
-      expect(u + du).toBeCloseTo(direct[i][0])
-      expect(v + dv).toBeCloseTo(direct[i][1])
-    })
-  })
-
-  it('案内板のアイコンは小物の区画の中の正円', () => {
-    const { ru, rv } = atlasIconUv()
-    expect(ru * ATLAS.width).toBeCloseTo(rv * ATLAS.height)
-    expect(ru * ATLAS.width).toBeCloseTo(ATLAS_ICON.r * ATLAS_REGIONS.goods.w)
-    expect(ATLAS_ICON.r * ATLAS_REGIONS.goods.w).toBeLessThanOrEqual(ATLAS_REGIONS.goods.h / 2)
+  it('絵のあるセルは、出展者とブランク 1 つ（上限までそろったらブランクは無い）', () => {
+    expect(atlasCellCount(12)).toBe(13)
+    expect(atlasCellCount(25)).toBe(26)
+    expect(atlasCellCount(26)).toBe(26)
   })
 })
 

@@ -135,7 +135,9 @@ xrift upload world
 |------|------|
 | `assets-src/exhibitors/` | 元の絵（`panels/`・`labels/`・`blank/`）と JSON。公開される `public/` には入らない |
 | `src/exhibitors/exhibitors.json` | ワールドが読む出展者のデータ。手で直さない |
-| `public/booth-atlas.webp` | ブースの絵・広場のブースの QR・出展名を並べた 1 枚（4096 × 4096） |
+| `public/booth-atlas.webp` | 全ブースの小さい絵（1024 × 1024）。遠くのブースはこれで描く |
+| `public/booth-hd/<セル>.webp` | セルごとの大きい絵（1024 × 512）。近くのブース（PC 20m・VR 28m 以内、近い順に 8 個まで）と広場のブースだけ、読み終えたら差し替える |
+| `public/board-atlas.webp` | 案内板と広場の QR の札が使う絵（出展名・QR・案内板のアイコン。元の解像度のまま。大きさは出展者の数で決まる） |
 
 - **このリポジトリは公開です。** `exhibitors.json` に `id`・`name`・`description`・`url`・`shortUrl` 以外の項目（担当者名や Discord ID など）があれば、取り込みは止まります
 - `shortUrl` は、入稿システムの短い転送 URL（`<入稿システムの公開アドレス>/go/<出展者の ID の先頭 8 字>`。掲載可の出展者のときだけ `url` へ転送する）。`https://` で始まり 80 字以内でないと止まります。`shortUrl` の無い古い書き出しも止まるので、入稿システムで書き出し直します
@@ -143,11 +145,12 @@ xrift upload world
 - 出展者は 1〜26 組（段のブースは 6・8・12 の 26 個）。番号の小さいブース（下の段の西）から 1 組ずつ入り、余ったブースは「出展者募集中」のブランクブースになります。文言は入稿システムの `src/config/event.ts` で変えます（見出しを変えたら `src/exhibitors/index.ts` の `BLANK_BOOTH_LABEL` も合わせる）
 - ブースは 5 面の屏風の壁と床、その中に長机 2 台。壁 5 面には出展者の背景画像 1 枚を、折れ目で切らずに続けて貼ります（縦横比は広げた壁の 7.19 × 2.64m。テンプレートは入稿システムが配る）。机の布の色は入稿システムが出展者の ID から決めて絵に描き込み、机の上の頒布物とポップの札の並べ方（3 通り）はワールドが同じ ID から決めます（`src/components/Booths/items.ts`）。ブランクブースは布を掛けず、「出展者募集中」の札を立てます
 - 机（布とポップの札）を押すと、確認のダイアログを出してから出展者のサイトを新しいタブで開きます（`src/components/Booths/components/BoothLinks`）。ブランクブースは押せません。紹介文はワールドには出しません（`exhibitors.json` には残る）
-- 広場のブースの横に、映している出展者の QR の案内板を立てます（`src/components/Booths/components/QrStand`。段のブースには出しません）。QR には出展者の `url` ではなく `shortUrl` を入れます（長い URL ほど QR が細かくなり、現地のスクリーン越しに読めなくなるため）。QR は取り込みのときに描いてアトラスに入れます（`scripts/lib/qrTile.ts`。誤り訂正は L）。`shortUrl` は `pages.dev` のアドレスで 56 字（4 型、33 × 33）、独自ドメインで 38 字（3 型）で、固定カメラの絵（1280 × 720）で QR の 1 マスが 3px 以上になります
+- 広場のブースの横に、映している出展者の QR の案内板を立てます（`src/components/Booths/components/QrStand`。段のブースには出しません）。QR には出展者の `url` ではなく `shortUrl` を入れます（長い URL ほど QR が細かくなり、現地のスクリーン越しに読めなくなるため）。QR は取り込みのときに描いて案内板の絵（`board-atlas.webp`）に入れます（`scripts/lib/qrTile.ts`。誤り訂正は L）。`shortUrl` は `pages.dev` のアドレスで 56 字（4 型、33 × 33）、独自ドメインで 38 字（3 型）で、固定カメラの絵（1280 × 720）で QR の 1 マスが 3px 以上になります
 - 机の「サイトを見る」は、転送を挟まず `url` を直接開きます
-- アトラスの画質や並べ方（`scripts/lib/boothAtlas.ts`）を変えたときは、`npm run import:exhibitors -- --from assets-src/exhibitors` で組み直せます
+- 絵の画質や並べ方（`scripts/lib/boothAtlas.ts`・`scripts/lib/boardAtlasImage.ts`）を変えたときは、`npm run import:exhibitors -- --from assets-src/exhibitors` で組み直せます
+- ブースの絵は遠近で 2 通り（LOD）。小さい絵はセルごとに 256 × 128 の枠へ縮めて置き、まわりを絵の端の色で埋めます（遠くでミップマップが隣のセルの色を拾わないように）。決めた数値は `src/components/Booths/lod.ts`
 
-見た目確認ページ（`preview.html`）の `view` は、`overview`（全景）・`camera`（広場のブース）・`booth`（段のブース）・`blank`（ブランクブース）・`board`（案内板）です。
+見た目確認ページ（`preview.html`）の `view` は、`overview`（全景）・`camera`（広場のブース）・`booth`（段のブース）・`blank`（ブランクブース）・`board`（案内板）・`tier`（2 段目の通路から段を見る。大きい絵の数とドローコールを確かめる）です。
 
 ## 物理設定（physics）
 

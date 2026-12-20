@@ -33,10 +33,15 @@ export const boothDresses = (placements: readonly BoothPlacement[], shownBooth =
   return placements.map((p) => boothDress(p.tier < 0 ? shownBooth : exhibit++))
 }
 
-const placementMatrix = (p: BoothPlacement): Matrix4 =>
+export const placementMatrix = (p: BoothPlacement): Matrix4 =>
   new Matrix4().makeRotationY(p.rotationY).setPosition(...p.position)
 
-export type InstanceSet = { matrices: Matrix4[]; cells: number[] }
+export type InstanceSet = {
+  matrices: Matrix4[]
+  cells: number[]
+  /** インスタンスがどのブース（並びの番号）のものか。大きい絵にしたブースの部品を隠すため */
+  owners: number[]
+}
 
 /** 1 ブースあたりの部品の行列を、置き場所へ移して並べる */
 const spread = (
@@ -44,22 +49,32 @@ const spread = (
   dresses: readonly BoothDress[],
   local: (d: BoothDress) => Matrix4[],
 ): InstanceSet => {
-  const set: InstanceSet = { matrices: [], cells: [] }
+  const set: InstanceSet = { matrices: [], cells: [], owners: [] }
   placements.forEach((p, i) => {
     const m = placementMatrix(p)
     for (const l of local(dresses[i])) {
       set.matrices.push(m.clone().multiply(l))
       set.cells.push(dresses[i].cell)
+      set.owners.push(i)
     }
   })
   return set
 }
 
-/** ブースの構造と絵・布（札）・本・小物・ポップのインスタンス */
+/** 絵を貼る部品ごとの、1 ブースの中の行列（ブースのローカル）。背景画像はブースの原点のまま */
+export const ART_PARTS = {
+  backdrop: (_: BoothDress) => [new Matrix4()],
+  cloth: (d: BoothDress) => [clothMatrix(d.blank)],
+  books: (d: BoothDress) => bookMatrices(d.pattern, d.blank),
+  goods: (d: BoothDress) => goodsMatrices(d.pattern, d.blank),
+  pop: (d: BoothDress) => [popMatrix(d.pattern, d.blank)],
+} as const satisfies Record<string, (d: BoothDress) => Matrix4[]>
+
+/** ブースの構造と絵・布（札）・本・小物・ポップのインスタンス。構造と背景画像は同じ行列（base）を使う */
 export const boothInstanceSets = (placements: readonly BoothPlacement[], dresses: readonly BoothDress[]) => ({
-  base: spread(placements, dresses, () => [new Matrix4()]),
-  cloth: spread(placements, dresses, (d) => [clothMatrix(d.blank)]),
-  books: spread(placements, dresses, (d) => bookMatrices(d.pattern, d.blank)),
-  goods: spread(placements, dresses, (d) => goodsMatrices(d.pattern, d.blank)),
-  pop: spread(placements, dresses, (d) => [popMatrix(d.pattern, d.blank)]),
+  base: spread(placements, dresses, ART_PARTS.backdrop),
+  cloth: spread(placements, dresses, ART_PARTS.cloth),
+  books: spread(placements, dresses, ART_PARTS.books),
+  goods: spread(placements, dresses, ART_PARTS.goods),
+  pop: spread(placements, dresses, ART_PARTS.pop),
 })

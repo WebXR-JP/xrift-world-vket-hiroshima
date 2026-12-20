@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import sharp from 'sharp'
-import { ATLAS, ATLAS_LABELS } from '../../src/components/Booths/constants.ts'
+import { BOARD_LABEL } from '../../src/components/Booths/boardAtlas.ts'
+import { ATLAS } from '../../src/components/Booths/constants.ts'
 import type { Exhibitor } from '../../src/exhibitors/index.ts'
 import { checkExhibitors } from './checkExhibitors.ts'
 
@@ -66,7 +67,7 @@ export const loadExhibitorSource = async (dir: string): Promise<ExhibitorSource>
   // id はファイル名に使うので、確かめ終わるまで絵を読みに行かない
   if (errors.length > 0) throw new ImportError(errors)
   const panels = await Promise.all(exhibitors.map((e) => readPng(dir, panelFile(e.id), PANEL, errors)))
-  const labels = await Promise.all(exhibitors.map((e) => readPng(dir, labelFile(e.id), ATLAS_LABELS, errors)))
+  const labels = await Promise.all(exhibitors.map((e) => readPng(dir, labelFile(e.id), BOARD_LABEL, errors)))
   const blank = await readPng(dir, BLANK_FILE, PANEL, errors)
   if (errors.length > 0) throw new ImportError(errors)
   return { exhibitors, panels, labels, blank }

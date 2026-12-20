@@ -79,8 +79,10 @@ describe('QR の案内板', () => {
 
   it('出展者ごとに別の QR を指す', () => {
     expect(qrCardUvs(0)).not.toEqual(qrCardUvs(1))
-    const [bl, , tr] = qrCardUvs(13)
+    // 案内板の絵の QR は 1 行に 8 組。9 組目は次の行の左端
+    const [bl, , tr] = qrCardUvs(8)
     expect(bl[0]).toBe(0)
+    expect(bl[1]).toBeLessThan(qrCardUvs(0)[0][1])
     expect(tr[0]).toBeGreaterThan(bl[0])
     expect(tr[1]).toBeGreaterThan(bl[1])
   })

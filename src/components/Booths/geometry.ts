@@ -73,12 +73,15 @@ export const buildBoothStructureGeometry = (): BufferGeometry => {
   return b.toGeometry()
 }
 
-/** アトラスの中の範囲（px、左上原点）を、UV の四隅へ（左下・右下・右上・左上） */
-export const regionUvs = (r: AtlasRegion): [Vec2, Vec2, Vec2, Vec2] => {
-  const u0 = r.x / ATLAS.width
-  const u1 = (r.x + r.w) / ATLAS.width
-  const v1 = 1 - r.y / ATLAS.height
-  const v0 = 1 - (r.y + r.h) / ATLAS.height
+/** 絵の大きさ（px） */
+export type ImageSize = { width: number; height: number }
+
+/** 絵の中の範囲（px、左上原点）を、UV の四隅へ（左下・右下・右上・左上）。size を省くとブースの絵の割り付け */
+export const regionUvs = (r: AtlasRegion, size: ImageSize = ATLAS): [Vec2, Vec2, Vec2, Vec2] => {
+  const u0 = r.x / size.width
+  const u1 = (r.x + r.w) / size.width
+  const v1 = 1 - r.y / size.height
+  const v0 = 1 - (r.y + r.h) / size.height
   return [
     [u0, v0],
     [u1, v0],

@@ -1,6 +1,6 @@
 /**
- * 案内板の色。panel は出展名の絵の地の色にも使い、取り込みのコマンドがアトラスに塗る
- * （scripts/lib/boothAtlas.ts）。ここでは three など他のものを import しない
+ * 案内板の色。panel は出展名の絵の地の色にも使い、取り込みのコマンドが案内板の絵に塗る
+ * （scripts/lib/boardAtlasImage.ts）。ここでは three など他のものを import しない
  */
 export const BOARD_COLORS = {
   face: '#2A2560',
@@ -14,6 +14,6 @@ export const BOARD_COLORS = {
   accent: '#F2B33D',
   track: '#1B1844',
   leg: '#24214F',
-  /** ブランクブースの「＋」に掛ける色（アトラスの絵を暗くして、地に沈める） */
+  /** ブランクブースの「＋」に掛ける色（アイコンの絵を暗くして、地に沈める） */
   blankTint: '#8A86B4',
 } as const

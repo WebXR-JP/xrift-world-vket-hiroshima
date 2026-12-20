@@ -2,7 +2,7 @@
  * 案内板の寸法と、板の上の配置。板の上の座標は cm で、左上が原点（右が +u、下が +v）
  */
 import { VENUE } from '../../constants'
-import { ATLAS_LABELS } from '../Booths/constants'
+import { BOARD_LABEL } from '../Booths/boardAtlas'
 import type { BoothPlacement } from '../Booths/layout'
 
 const DEG = Math.PI / 180
@@ -48,8 +48,8 @@ const nameWidth = PANEL.right - PANEL.left - 4
 /** 右の欄の中の部品（cm） */
 export const PANEL_PARTS = {
   bigIcon: { u: panelCenter, v: 52, diameter: 24 },
-  /** 出展名の絵。アトラスの絵と同じ縦横比にする */
-  name: { left: panelCenter - nameWidth / 2, top: 65, width: nameWidth, height: (nameWidth * ATLAS_LABELS.h) / ATLAS_LABELS.w },
+  /** 出展名の絵。案内板の絵の中の出展名と同じ縦横比にする */
+  name: { left: panelCenter - nameWidth / 2, top: 65, width: nameWidth, height: (nameWidth * BOARD_LABEL.h) / BOARD_LABEL.w },
   bar: { left: PANEL.left + 6, right: PANEL.right - 6, top: 103, height: 3 },
   button: { left: PANEL.left + 9, right: PANEL.right - 9, top: 114, height: 17 },
 } as const

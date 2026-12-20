@@ -6,7 +6,8 @@
 import type { ColliderBox } from '../../utils/colliderBox'
 import { transformY } from '../../utils/colliderBox'
 import type { Vec2 } from '../../utils/meshBuilder'
-import { ATLAS_QR, atlasQrRegion } from './constants'
+import { EXHIBITORS } from '../../exhibitors'
+import { BOARD_QR, boardAtlasLayout, boardQrRegion } from './boardAtlas'
 import { regionUvs } from './geometry'
 import { CAMERA_BOOTH } from './layout'
 
@@ -55,10 +56,13 @@ export const qrTextBand = (): { y: number; height: number } => {
 }
 
 /** QR の点の部分（余白を除く）の一辺（m） */
-export const qrModulesSize = (): number => (QR_STAND.card * (ATLAS_QR.size - ATLAS_QR.quiet * 2)) / ATLAS_QR.size
+export const qrModulesSize = (): number => (QR_STAND.card * (BOARD_QR.size - BOARD_QR.quiet * 2)) / BOARD_QR.size
 
-/** 出展者の番号の QR を指す UV の四隅（左下・右下・右上・左上） */
-export const qrCardUvs = (exhibitorIndex: number): [Vec2, Vec2, Vec2, Vec2] => regionUvs(atlasQrRegion(exhibitorIndex))
+/** 出展者の番号の QR を指す、案内板の絵の UV の四隅（左下・右下・右上・左上） */
+export const qrCardUvs = (exhibitorIndex: number, exhibitorCount = EXHIBITORS.length): [Vec2, Vec2, Vec2, Vec2] => {
+  const layout = boardAtlasLayout(exhibitorCount)
+  return regionUvs(boardQrRegion(layout, exhibitorIndex), layout)
+}
 
 /** 当たり判定（台から板の上まで 1 つの箱） */
 export const qrStandColliderBox = (): ColliderBox => {
