@@ -1,7 +1,7 @@
 import QRCode from 'qrcode'
 import { BOARD_QR } from '../../src/components/Booths/boardAtlas.ts'
 
-/** QR の点の色。案内板の紺（ブースの床の色）にそろえる。白との差は十分にある */
+/** QR の点の色。案内板の紺にそろえる。白との差は十分にある */
 const DARK = [0x2a, 0x25, 0x60] as const
 const LIGHT = [0xff, 0xff, 0xff] as const
 

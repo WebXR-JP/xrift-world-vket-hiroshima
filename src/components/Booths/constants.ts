@@ -44,10 +44,13 @@ export const BOOTH = {
 
 export const BOOTH_COLORS = {
   white: '#EEF0F4',
-  floor: '#3A4672',
+  /** ブースの床（無彩色の明るいグレー。ブースの絵の色を邪魔しないようにする） */
+  floor: '#D6D7DA',
   tableTop: '#F4F4F1',
   tableEdge: '#C9CBCF',
   tableLeg: '#8E939B',
+  /** QR 案内板の紺（以前のブースの床と同じ色） */
+  navy: '#3A4672',
 } as const
 
 /**
