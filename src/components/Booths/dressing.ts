@@ -1,11 +1,10 @@
 /**
- * ブースごとの飾り付け（どの絵か・ブランクか・頒布物の並べ方）と、インスタンスの行列
+ * ブースごとの飾り付け（どの絵か・ブランクか）と、インスタンスの行列
  * 広場のブースは映す段のブースと同じ飾り付けにする
  */
 import { Matrix4 } from 'three'
-import { EXHIBITORS, atlasCellForBooth, exhibitorIndexForBooth } from '../../exhibitors'
+import { atlasCellForBooth, exhibitorIndexForBooth } from '../../exhibitors'
 import { clothMatrix } from './cloth'
-import { bookMatrices, goodsMatrices, itemPatternFor, popMatrix } from './items'
 import type { BoothPlacement } from './layout'
 
 export type BoothDress = {
@@ -13,8 +12,6 @@ export type BoothDress = {
   cell: number
   /** 出展者のいないブース（出展者募集中） */
   blank: boolean
-  /** 頒布物の並べ方の番号 */
-  pattern: number
 }
 
 /** 段のブースの番号の飾り付け */
@@ -23,7 +20,6 @@ export const boothDress = (boothIndex: number): BoothDress => {
   return {
     cell: atlasCellForBooth(boothIndex),
     blank: exhibitor === null,
-    pattern: exhibitor === null ? 0 : itemPatternFor(EXHIBITORS[exhibitor].id),
   }
 }
 
@@ -65,16 +61,10 @@ const spread = (
 export const ART_PARTS = {
   backdrop: (_: BoothDress) => [new Matrix4()],
   cloth: (d: BoothDress) => [clothMatrix(d.blank)],
-  books: (d: BoothDress) => bookMatrices(d.pattern, d.blank),
-  goods: (d: BoothDress) => goodsMatrices(d.pattern, d.blank),
-  pop: (d: BoothDress) => [popMatrix(d.pattern, d.blank)],
 } as const satisfies Record<string, (d: BoothDress) => Matrix4[]>
 
-/** ブースの構造と絵・布（札）・本・小物・ポップのインスタンス。構造と背景画像は同じ行列（base）を使う */
+/** ブースの構造と絵・布（札）のインスタンス。構造と背景画像は同じ行列（base）を使う */
 export const boothInstanceSets = (placements: readonly BoothPlacement[], dresses: readonly BoothDress[]) => ({
   base: spread(placements, dresses, ART_PARTS.backdrop),
   cloth: spread(placements, dresses, ART_PARTS.cloth),
-  books: spread(placements, dresses, ART_PARTS.books),
-  goods: spread(placements, dresses, ART_PARTS.goods),
-  pop: spread(placements, dresses, ART_PARTS.pop),
 })

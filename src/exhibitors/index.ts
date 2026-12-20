@@ -1,5 +1,8 @@
 import exhibitors from './exhibitors.json'
 
+/** 3D オブジェクトの置き場所（入稿システムの ModelPlacement と同じ 3 値） */
+export type ModelPlacement = 'table' | 'left' | 'right'
+
 /** 出展者の公開する項目。exhibitors.json は取り込みのコマンドが書くので、手で直さない */
 export type Exhibitor = {
   id: string
@@ -9,6 +12,12 @@ export type Exhibitor = {
   url: string
   /** 広場のブースの QR に入れる、入稿システムの短い転送 URL（長い URL でも QR を細かくしないため） */
   shortUrl: string
+  /** 紹介動画がある出展者だけ */
+  videoUrl?: string
+  /** 3D オブジェクトがある出展者だけ */
+  modelUrl?: string
+  /** 3D オブジェクトの置き場所（modelUrl と対で入る） */
+  modelPlacement?: ModelPlacement
 }
 
 export const EXHIBITORS: readonly Exhibitor[] = exhibitors

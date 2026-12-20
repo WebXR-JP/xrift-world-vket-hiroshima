@@ -1,7 +1,7 @@
 import sharp from 'sharp'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { smallAtlasSlot } from '../../../src/components/Booths/atlasUv'
-import { ATLAS_REGIONS, ATLAS_VARIANTS, HD_CELL, SMALL_ATLAS } from '../../../src/components/Booths/constants'
+import { ATLAS_REGIONS, ATLAS_VARIANTS, HD_CELL, HD_DESCRIPTION, SMALL_ATLAS } from '../../../src/components/Booths/constants'
 import { atlasCells, composeBoothAtlas, composeHdCell } from '../boothAtlas'
 
 const solid = (width: number, height: number, background: string) =>
@@ -18,10 +18,10 @@ const cellWithBackdrop = async (gap: string, backdrop: string) => {
     .toBuffer()
 }
 
-type Raw = { data: Buffer; width: number }
+type Raw = { data: Buffer; width: number; height: number }
 const decode = async (webp: Buffer): Promise<Raw> => {
   const { data, info } = await sharp(webp).raw().toBuffer({ resolveWithObject: true })
-  return { data, width: info.width }
+  return { data, width: info.width, height: info.height }
 }
 /** その点の色が、期待した色とほぼ同じか（WebP なのでわずかにずれる） */
 const expectColorAt = ({ data, width }: Raw, x: number, y: number, hex: string, tolerance = 6) => {
@@ -66,14 +66,26 @@ describe('小さい絵', () => {
 })
 
 describe('大きい絵', () => {
-  it('1024 × 512。セルを左上に置き、下の余りは下の端の色', async () => {
-    const hd = await decode(await composeHdCell(await cellWithBackdrop('#000000', '#0000ff')))
+  it('1556 × 512。左にセルを左上に置き、右に紹介文のパネルの絵を HD_DESCRIPTION の位置に置く', async () => {
+    const description = await solid(HD_DESCRIPTION.w, HD_DESCRIPTION.h, '#00ff00')
+    const hd = await decode(await composeHdCell(await cellWithBackdrop('#000000', '#0000ff'), description))
     expect(hd.width).toBe(HD_CELL.width)
+    expect(hd.height).toBe(HD_CELL.height)
     expect(hd.data.length).toBe(HD_CELL.width * HD_CELL.height * 3)
     expectColorAt(hd, 500, 100, '#0000ff')
     // 背景画像のまわりの隙間も、端の色で埋まる
     expectColorAt(hd, 0, 0, '#0000ff', 12)
-    // 下の帯の区画（ここでは黒）のさらに下の余り
-    expectColorAt(hd, 500, 500, '#000000', 12)
+    // セルの下（帯の区画のさらに下）は地の色
+    expectColorAt(hd, 500, 500, '#F3F4F6', 12)
+    // 紹介文のパネルの絵と、そのまわり（隙間）は地の色
+    expectColorAt(hd, HD_DESCRIPTION.x + 264, HD_DESCRIPTION.y + 216, '#00ff00')
+    expectColorAt(hd, 1026, 250, '#F3F4F6', 12)
+    expectColorAt(hd, HD_DESCRIPTION.x - 2, 100, '#F3F4F6', 12)
+  })
+
+  it('紹介文の絵が無いセル（ブランク）は、地の色のまま', async () => {
+    const hd = await decode(await composeHdCell(await cellWithBackdrop('#000000', '#0000ff'), null))
+    expect(hd.width).toBe(HD_CELL.width)
+    expectColorAt(hd, HD_DESCRIPTION.x + 264, HD_DESCRIPTION.y + 216, '#F3F4F6', 12)
   })
 })

@@ -1,8 +1,11 @@
 import { ATLAS_VARIANTS } from '../../src/components/Booths/constants.ts'
-import type { Exhibitor } from '../../src/exhibitors/index.ts'
+import type { Exhibitor, ModelPlacement } from '../../src/exhibitors/index.ts'
 
-/** 公開してよい項目。ワールドは公開リポジトリなので、これ以外が混ざっていたら取り込まない */
+/** 必ず入れる公開項目。ワールドは公開リポジトリなので、これと任意項目以外が混ざっていたら取り込まない */
 const PUBLIC_KEYS = ['id', 'name', 'description', 'url', 'shortUrl'] as const satisfies readonly (keyof Exhibitor)[]
+/** 入っていてもよい任意の公開項目（動画・3D オブジェクト） */
+const OPTIONAL_KEYS = ['videoUrl', 'modelUrl', 'modelPlacement'] as const satisfies readonly (keyof Exhibitor)[]
+const MODEL_PLACEMENTS: readonly ModelPlacement[] = ['table', 'left', 'right']
 
 /** 現地の QR に入れる転送 URL の上限。これより長いと QR の点が細かくなり、スクリーン越しに読みにくくなる */
 export const SHORT_URL_MAX = 80
@@ -13,7 +16,8 @@ const checkOne = (item: unknown, at: string): string[] => {
   if (!isRecord(item)) return [`${at}: 項目の集まりではありません`]
   const errors: string[] = []
   // 値には担当者名などが入っているかもしれないので、項目の名前だけを出す
-  const extra = Object.keys(item).filter((k) => !(PUBLIC_KEYS as readonly string[]).includes(k))
+  const allowed: readonly string[] = [...PUBLIC_KEYS, ...OPTIONAL_KEYS]
+  const extra = Object.keys(item).filter((k) => !allowed.includes(k))
   if (extra.length > 0) errors.push(`${at}: 公開しない項目が入っています（${extra.join('、')}）`)
   for (const key of PUBLIC_KEYS) {
     const v = item[key]
@@ -30,6 +34,21 @@ const checkOne = (item: unknown, at: string): string[] => {
     if (!item.shortUrl.startsWith('https://')) errors.push(`${at}: shortUrl が https:// で始まっていません`)
     if (item.shortUrl.length > SHORT_URL_MAX) errors.push(`${at}: shortUrl が ${SHORT_URL_MAX} 字を超えています`)
   }
+  for (const key of ['videoUrl', 'modelUrl'] as const) {
+    if (!(key in item)) continue
+    const v = item[key]
+    if (typeof v !== 'string') errors.push(`${at}: ${key} が文字列ではありません`)
+    else if (!v.startsWith('https://')) errors.push(`${at}: ${key} が https:// で始まっていません`)
+  }
+  if ('modelPlacement' in item) {
+    const v = item.modelPlacement
+    if (typeof v !== 'string' || !(MODEL_PLACEMENTS as readonly string[]).includes(v)) {
+      errors.push(`${at}: modelPlacement が ${MODEL_PLACEMENTS.join('・')} のどれでもありません`)
+    }
+  }
+  if (('modelUrl' in item) !== ('modelPlacement' in item)) {
+    errors.push(`${at}: modelUrl と modelPlacement は両方あるか両方無いかのどちらかです`)
+  }
   return errors
 }
 
@@ -44,12 +63,15 @@ export const checkExhibitors = (data: unknown): { exhibitors: Exhibitor[]; error
   if (new Set(ids).size !== ids.length) errors.push('exhibitors.json: id が重なっています')
   if (errors.length > 0) return { exhibitors: [], errors }
   return {
-    exhibitors: (data as Exhibitor[]).map(({ id, name, description, url, shortUrl }) => ({
+    exhibitors: (data as Exhibitor[]).map(({ id, name, description, url, shortUrl, videoUrl, modelUrl, modelPlacement }) => ({
       id,
       name,
       description,
       url,
       shortUrl,
+      ...(videoUrl !== undefined ? { videoUrl } : {}),
+      ...(modelUrl !== undefined ? { modelUrl } : {}),
+      ...(modelPlacement !== undefined ? { modelPlacement } : {}),
     })),
     errors: [],
   }

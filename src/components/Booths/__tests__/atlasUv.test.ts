@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { smallAtlasCellOffset, smallAtlasSlot, smallAtlasUvTransform, toHdUv } from '../atlasUv'
-import { ATLAS, ATLAS_VARIANTS, HD_CELL, SMALL_ATLAS, hdCellFile } from '../constants'
+import { hdDescriptionUvs, smallAtlasCellOffset, smallAtlasSlot, smallAtlasUvTransform, toHdUv } from '../atlasUv'
+import { ATLAS, ATLAS_VARIANTS, HD_CELL, HD_DESCRIPTION, SMALL_ATLAS, hdCellFile } from '../constants'
 import { regionUvs } from '../geometry'
 
 /** 割り付けのセル 0 の UV を、小さい絵のセルの px（左上原点）へ（three と同じ順: repeat・offset のあとにずらし） */
@@ -40,10 +40,13 @@ describe('小さい絵', () => {
 })
 
 describe('大きい絵', () => {
-  it('2 の累乗の大きさで、セル 1 つが入る', () => {
-    expect(isPow2(HD_CELL.width) && isPow2(HD_CELL.height)).toBe(true)
-    expect(HD_CELL.width).toBe(ATLAS.cellW)
+  it('セル 1 つと紹介文のパネルが並んで入る大きさ（1556 × 512）', () => {
+    expect(HD_CELL).toMatchObject({ width: 1556, height: 512 })
+    expect(HD_CELL.width).toBeGreaterThanOrEqual(ATLAS.cellW)
     expect(HD_CELL.height).toBeGreaterThanOrEqual(ATLAS.cellH)
+    expect(HD_DESCRIPTION.x).toBeGreaterThanOrEqual(ATLAS.cellW)
+    expect(HD_DESCRIPTION.x + HD_DESCRIPTION.w).toBeLessThanOrEqual(HD_CELL.width)
+    expect(HD_DESCRIPTION.y + HD_DESCRIPTION.h).toBeLessThanOrEqual(HD_CELL.height)
   })
 
   it('割り付けのセル 0 が、大きい絵の左上（1024 × 472）へ写る', () => {
@@ -51,9 +54,18 @@ describe('大きい絵', () => {
     const [u0, v0] = toHdUv(...bl)
     const [u1, v1] = toHdUv(...tr)
     expect(u0).toBeCloseTo(0)
-    expect(u1).toBeCloseTo(1)
+    expect(u1).toBeCloseTo(ATLAS.cellW / HD_CELL.width)
     expect(v1).toBeCloseTo(1)
     expect(v0).toBeCloseTo(1 - ATLAS.cellH / HD_CELL.height)
+  })
+
+  it('紹介文のパネルの UV は HD_DESCRIPTION の範囲を指す', () => {
+    const [bl, br, tr, tl] = hdDescriptionUvs()
+    expect(bl[0]).toBeCloseTo(HD_DESCRIPTION.x / HD_CELL.width)
+    expect(br[0]).toBeCloseTo((HD_DESCRIPTION.x + HD_DESCRIPTION.w) / HD_CELL.width)
+    expect(bl[1]).toBeCloseTo(1 - (HD_DESCRIPTION.y + HD_DESCRIPTION.h) / HD_CELL.height)
+    expect(tr[1]).toBeCloseTo(1 - HD_DESCRIPTION.y / HD_CELL.height)
+    expect(tl).toEqual(hdDescriptionUvs()[3])
   })
 
   it('ファイルはセルの番号で public/booth-hd/ に置く', () => {

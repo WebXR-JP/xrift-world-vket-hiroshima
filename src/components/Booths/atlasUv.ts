@@ -3,7 +3,7 @@
  * 小さい絵はマテリアルで（セルのずらしとテクスチャの repeat・offset）、大きい絵はジオメトリをまとめるときに写す。
  * 取り込みのコマンドからも読むので、three など他のものを import しない
  */
-import { ATLAS, HD_CELL, SMALL_ATLAS, type AtlasRegion } from './constants'
+import { ATLAS, HD_CELL, HD_DESCRIPTION, SMALL_ATLAS, type AtlasRegion } from './constants'
 
 /** 小さい絵の中の、セルの枠（px、左上原点） */
 export const smallAtlasSlot = (cell: number): AtlasRegion => ({
@@ -37,3 +37,18 @@ export const toHdUv = (u: number, v: number): [number, number] => [
   (u * ATLAS.width) / HD_CELL.width,
   1 - ((1 - v) * ATLAS.height) / HD_CELL.height,
 ]
+
+/** 大きい絵の右上に置いた紹介文のパネルの絵（HD_DESCRIPTION）の UV（左下・右下・右上・左上） */
+export const hdDescriptionUvs = (): [[number, number], [number, number], [number, number], [number, number]] => {
+  const r = HD_DESCRIPTION
+  const u0 = r.x / HD_CELL.width
+  const u1 = (r.x + r.w) / HD_CELL.width
+  const v1 = 1 - r.y / HD_CELL.height
+  const v0 = 1 - (r.y + r.h) / HD_CELL.height
+  return [
+    [u0, v0],
+    [u1, v0],
+    [u1, v1],
+    [u0, v1],
+  ]
+}

@@ -79,11 +79,44 @@ export const atlasCellCount = (exhibitorCount: number): number => Math.min(exhib
  */
 export const SMALL_ATLAS = { size: 1024, slotW: 256, slotH: 128, cellW: 248, cellH: 118, padX: 4, padY: 5 } as const
 
-/** セルの大きい絵（1024 × 512）。セル 1 つ（1024 × 472）を左上に置き、下の余りは絵の下の端の色で埋める */
-export const HD_CELL = { width: 1024, height: 512, dir: 'booth-hd' } as const
+/**
+ * セルの大きい絵（1556 × 512）。左にセル 1 つ（1024 × 472）を左上に置き、右に紹介文のパネルの絵（528 × 432）を
+ * HD_DESCRIPTION の位置に置く。残りは地の色（#F3F4F6）で埋める
+ */
+export const HD_CELL = { width: 1556, height: 512, dir: 'booth-hd' } as const
+
+/** 大きい絵の中の紹介文パネルの絵（px、左上原点）。入稿システムの descriptions/<id>.png（528 × 432）と同じ大きさ */
+export const HD_DESCRIPTION = { x: 1028, y: 40, w: 528, h: 432 } as const
 
 /** セルの大きい絵のファイル（public/ の中） */
 export const hdCellFile = (cell: number): string => `${HD_CELL.dir}/${cell}.webp`
+
+/**
+ * 紹介動画の画面（右の翼）。座標はブースのローカルと同じで、centerY は床の下の面から測った中心の高さ。
+ * 入稿システムの src/shared/boothPanel/atlas.ts の SCREEN と同じ値にする
+ */
+export const SCREEN = {
+  width: 2.0,
+  height: 1.125,
+  centerY: 1.44,
+  bezel: 0.06,
+} as const
+
+/**
+ * 紹介文の立て看板（左の脇）に浮かべる表示パネル。座標はブースのローカル（原点は床の中心、正面 +Z）。
+ * centerY は床の下の面から測ったパネルの中心の高さ。厚さのない平らな面 1 枚で、
+ * 上から見てブースの正面中央側（+X 側）へ 30° 内向き（Three の rotation.y の正の回転で +Z が +X に寄る）。
+ * 前後の傾きは付けない。入稿システムの DESCRIPTION_BOARD と同じ値にする
+ */
+export const DESCRIPTION_BOARD = {
+  width: 1.1,
+  height: 0.9,
+  centerY: 1.0,
+  x: -3.35,
+  z: 0.75,
+  rotationY: Math.PI / 6,
+  image: { w: 528, h: 432 },
+} as const
 
 export type AtlasRegion = { x: number; y: number; w: number; h: number }
 

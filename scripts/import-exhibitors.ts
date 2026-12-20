@@ -3,10 +3,10 @@
  *   npm run import:exhibitors -- --from <書き出し先>
  *
  * 検査に通ったときだけ、次のものを置き換える。1 つでも誤りがあれば何も変えない
- *   assets-src/exhibitors/         — 元の絵と JSON（公開しない。絵を組み直すときの --from にも使える）
- *   src/exhibitors/exhibitors.json — ワールドが読む出展者のデータ
+ *   assets-src/exhibitors/         — 元の絵と JSON（panels・labels・descriptions・blank。公開しない。絵を組み直すときの --from にも使える）
+ *   src/exhibitors/exhibitors.json — ワールドが読む出展者のデータ（動画・3D オブジェクトの任意項目を含む）
  *   public/booth-atlas.webp        — 全ブースの小さい絵（1024 × 1024）
- *   public/booth-hd/<セル>.webp    — セルごとの大きい絵（1024 × 512）。近くのブースと広場のブースに使う
+ *   public/booth-hd/<セル>.webp    — セルごとの大きい絵（1556 × 512。左にブースの絵、右に紹介文のパネルの絵）。近くのブースと広場のブースに使う
  *   public/board-atlas.webp        — 案内板と広場の QR の札が使う絵（出展名・QR・アイコン）
  */
 import { dirname, resolve } from 'node:path'

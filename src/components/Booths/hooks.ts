@@ -14,6 +14,13 @@ import { BOOTH_LOD, sameNumbers, selectNearBooths } from './lod'
 /** 大きい絵で描くブース（並びの番号）と、そのマテリアル */
 export type HdBooth = { index: number; material: MeshBasicMaterial }
 
+/** 大きい絵にするブースと、その対象になるブースの番号（近い段のブース＋広場のブース） */
+export type HdBoothSelection = {
+  booths: HdBooth[]
+  /** 近い段のブースの番号（小さい順）と、最後に広場のブースの番号。紹介動画・3D オブジェクトの対象にも使う */
+  indices: readonly number[]
+}
+
 /** 広場のブースに映せる数（Showcase と同じ） */
 const SHOWABLE = Math.min(EXHIBITORS.length, EXHIBIT_BOOTHS.length)
 /** 並びの中の広場のブースの番号（段のブースの次） */
@@ -25,9 +32,10 @@ const eye = new Vector3()
 /**
  * 近いブースと広場のブースを、大きい絵で描くように選ぶ。近さはカメラ（プレイヤーの目）の位置で 0.5 秒に 1 回調べる。
  * 大きい絵は読み終えたものだけ返す（それまでは小さい絵のまま）。広場の次に映すブースの絵は先に読んでおく。
+ * 選んだブースの番号（indices）は、紹介動画・3D オブジェクトを出す対象にも使う。
  * group は Booths の group（World の position・scale を外して、ブースの座標で距離を測るため）
  */
-export const useHdBooths = (group: RefObject<Group | null>, dresses: readonly BoothDress[]): HdBooth[] => {
+export const useHdBooths = (group: RefObject<Group | null>, dresses: readonly BoothDress[]): HdBoothSelection => {
   const { baseUrl } = useXRift()
   const gl = useThree((s) => s.gl)
   const { now } = useShowcase()
@@ -65,7 +73,7 @@ export const useHdBooths = (group: RefObject<Group | null>, dresses: readonly Bo
   useEffect(() => cache.use(cells), [cache, cells])
 
   // loaded は、絵を読み終えたことを知らせるためだけに入れる
-  return useMemo(
+  const booths = useMemo(
     () =>
       indices.flatMap((index) => {
         const material = cache.material(dresses[index].cell)
@@ -73,4 +81,5 @@ export const useHdBooths = (group: RefObject<Group | null>, dresses: readonly Bo
       }),
     [cache, indices, dresses, loaded],
   )
+  return useMemo(() => ({ booths, indices }), [booths, indices])
 }

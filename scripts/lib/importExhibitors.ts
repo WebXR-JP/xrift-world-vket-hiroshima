@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { HD_CELL, hdCellFile } from '../../src/components/Booths/constants.ts'
 import { composeBoardAtlas } from './boardAtlasImage.ts'
 import { atlasCells, composeBoothAtlas, composeHdCell } from './boothAtlas.ts'
-import { BLANK_FILE, type ExhibitorSource, JSON_FILE, labelFile, loadExhibitorSource, panelFile } from './exhibitorSource.ts'
+import { BLANK_FILE, type ExhibitorSource, JSON_FILE, descriptionFile, labelFile, loadExhibitorSource, panelFile } from './exhibitorSource.ts'
 
 const OUT = {
   source: 'assets-src/exhibitors',
@@ -44,6 +44,7 @@ const replaceAll = (root: string, source: ExhibitorSource, images: Images) => {
     source.exhibitors.forEach(({ id }, i) => {
       write(join(next.source, panelFile(id)), source.panels[i])
       write(join(next.source, labelFile(id)), source.labels[i])
+      write(join(next.source, descriptionFile(id)), source.descriptions[i])
     })
     write(next.json, json)
     write(next.atlas, images.atlas)
@@ -70,7 +71,8 @@ export const importExhibitors = async (from: string, root: string): Promise<Impo
   const cells = atlasCells(source)
   const images: Images = {
     atlas: await composeBoothAtlas(cells),
-    hd: await Promise.all(cells.map(composeHdCell)),
+    // 余ったブース（ブランク）のセルには説明の絵が無いので、地の色のままにする
+    hd: await Promise.all(cells.map((cell, i) => composeHdCell(cell, source.descriptions[i] ?? null))),
     board: await composeBoardAtlas({ ...source, cells }),
   }
   replaceAll(root, source, images)

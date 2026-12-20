@@ -1,10 +1,11 @@
+import type { BufferGeometry } from 'three'
 import { describe, expect, it } from 'vitest'
-import { buildBackdropGeometry, buildBookGeometry, buildGoodsGeometry, buildPopGeometry } from '../artGeometry'
+import { buildBackdropGeometry } from '../artGeometry'
 import { buildClothGeometry } from '../cloth'
 import { ATLAS, ATLAS_REGIONS, ATLAS_VARIANTS, atlasCellCount, atlasCellRegion } from '../constants'
 import { buildBoothStructureGeometry, regionUvs } from '../geometry'
 
-const quads = (g: ReturnType<typeof buildBookGeometry>) => (g.getIndex()?.count ?? 0) / 6
+const quads = (g: BufferGeometry) => (g.getIndex()?.count ?? 0) / 6
 
 describe('アトラス', () => {
   it('4096 × 4096 まで。区画はセルの中に収まり、互いに重ならない', () => {
@@ -50,11 +51,8 @@ describe('ブースのジオメトリ', () => {
     expect(((structure.getIndex()?.count ?? 0) / 3) * 33).toBeLessThan(20000)
   })
 
-  it('布は 5 面（前・上・左右・裏）、本・小物・ポップは底の無い箱', () => {
+  it('布は 5 面（前・上・左右・裏）', () => {
     expect(quads(buildClothGeometry())).toBe(5)
-    expect(quads(buildBookGeometry())).toBe(5)
-    expect(quads(buildGoodsGeometry())).toBe(5)
-    expect(quads(buildPopGeometry())).toBe(5)
   })
 
   it('背景画像の UV は、背景の区画の端から端まで使い、外へ出ない', () => {
@@ -69,7 +67,6 @@ describe('ブースのジオメトリ', () => {
   })
 
   it('絵を貼るものは頂点カラーを持つ（光を受けない面の明暗のため）', () => {
-    const geometries = [buildBackdropGeometry(), buildClothGeometry(), buildBookGeometry(), buildGoodsGeometry(), buildPopGeometry()]
-    for (const g of geometries) expect(g.getAttribute('color')).toBeDefined()
+    for (const g of [buildBackdropGeometry(), buildClothGeometry()]) expect(g.getAttribute('color')).toBeDefined()
   })
 })

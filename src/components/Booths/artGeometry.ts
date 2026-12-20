@@ -1,5 +1,5 @@
 /**
- * アトラスの絵を貼るジオメトリ（壁の背景画像・本・小物・ポップ。布は cloth.ts）。UV は割り付けのセル (0,0) を指し、
+ * アトラスの絵を貼るジオメトリ（壁の背景画像。布は cloth.ts）。UV は割り付けのセル (0,0) を指し、
  * インスタンスごとのずらしで出展者の絵へ切り替える（実際の絵への写し方は atlasUv.ts）。光の影響を受けないマテリアルで描くので、
  * 面の向きや接地の明暗は頂点カラーで付ける
  */
@@ -65,53 +65,4 @@ export const buildBackdropGeometry = (): BufferGeometry => {
     }
   }
   return b.toGeometry()
-}
-
-type FaceSpec = { region: AtlasRegion; shade: number }
-
-/** 1 × 1 × 1 の箱（底の中心が原点）。面ごとに区画と明るさを決める。表紙・表の面の向きが上の UV になるよう並べる */
-const unitBox = (faces: { top: FaceSpec; front: FaceSpec; side: FaceSpec; back: FaceSpec }): BufferGeometry => {
-  const b = new MeshBuilder()
-  const h = 0.5
-  const P = (x: number, y: number, z: number): Vec3 => [x * h, y, z * h]
-  // 上の面: 表紙の上の辺が奥（-Z）を向く
-  quad(b, [P(-1, 1, 1), P(1, 1, 1), P(1, 1, -1), P(-1, 1, -1)], faces.top.region, gray(faces.top.shade))
-  quad(b, [P(-1, 0, 1), P(1, 0, 1), P(1, 1, 1), P(-1, 1, 1)], faces.front.region, gray(faces.front.shade))
-  quad(b, [P(1, 0, -1), P(-1, 0, -1), P(-1, 1, -1), P(1, 1, -1)], faces.back.region, gray(faces.back.shade))
-  quad(b, [P(1, 0, 1), P(1, 0, -1), P(1, 1, -1), P(1, 1, 1)], faces.side.region, gray(faces.side.shade))
-  quad(b, [P(-1, 0, -1), P(-1, 0, 1), P(-1, 1, 1), P(-1, 1, -1)], faces.side.region, gray(faces.side.shade * 0.92))
-  return b.toGeometry()
-}
-
-/** 本（積んだ山・立てた見本誌）。上の面が表紙、まわりは小口 */
-export const buildBookGeometry = (): BufferGeometry => {
-  const paper = ATLAS_REGIONS.paper
-  return unitBox({
-    top: { region: ATLAS_REGIONS.cover, shade: 1 },
-    front: { region: paper, shade: 0.9 },
-    side: { region: paper, shade: 0.8 },
-    back: { region: paper, shade: 0.7 },
-  })
-}
-
-/** 小物（アクリルスタンド・缶バッジの見本の板）。前の面がアイコン */
-export const buildGoodsGeometry = (): BufferGeometry => {
-  const paper = ATLAS_REGIONS.paper
-  return unitBox({
-    top: { region: ATLAS_REGIONS.clothPlain, shade: 0.95 },
-    front: { region: ATLAS_REGIONS.goods, shade: 1 },
-    side: { region: ATLAS_REGIONS.clothPlain, shade: 0.72 },
-    back: { region: paper, shade: 0.68 },
-  })
-}
-
-/** 机の上のポップ（リンクの札）。前の面に「サイトを見る」 */
-export const buildPopGeometry = (): BufferGeometry => {
-  const paper = ATLAS_REGIONS.paper
-  return unitBox({
-    top: { region: paper, shade: 0.95 },
-    front: { region: ATLAS_REGIONS.pop, shade: 1 },
-    side: { region: paper, shade: 0.8 },
-    back: { region: paper, shade: 0.72 },
-  })
 }

@@ -2,9 +2,9 @@
  * ブースの絵を 2 通りに作る。全ブースの小さい絵 1 枚（booth-atlas.webp）と、セルごとの大きい絵（booth-hd/<セル>.webp）。
  * どちらも、区画のまわりの隙間を端の色で埋めてから作る（遠くでミップマップが隙間や隣のセルの色を拾わないように）
  */
-import sharp, { type Sharp } from 'sharp'
+import sharp, { type OverlayOptions, type Sharp } from 'sharp'
 import { smallAtlasSlot } from '../../src/components/Booths/atlasUv.ts'
-import { ATLAS, ATLAS_REGIONS, ATLAS_VARIANTS, HD_CELL, SMALL_ATLAS } from '../../src/components/Booths/constants.ts'
+import { ATLAS, ATLAS_REGIONS, ATLAS_VARIANTS, HD_CELL, HD_DESCRIPTION, SMALL_ATLAS } from '../../src/components/Booths/constants.ts'
 import { bleedRegions } from './bleed.ts'
 import type { ExhibitorSource } from './exhibitorSource.ts'
 
@@ -56,8 +56,27 @@ export const composeBoothAtlas = async (cells: readonly Buffer[]): Promise<Buffe
   return toWebp(sharp(flat, { raw: { width: size, height: size, channels: 3 } }))
 }
 
-/** セルの大きい絵（1024 × 512）。セルを左上に置き、下の余りは絵の下の端の色で埋める */
-export const composeHdCell = async (cell: Buffer): Promise<Buffer> => {
+/**
+ * セルの大きい絵（1556 × 512）。地の色（#F3F4F6）の上に、セルを左上 (0, 0)、
+ * 紹介文のパネルの絵を HD_DESCRIPTION の位置に置く。description が無い（ブランクの）セルは地の色のまま
+ */
+export const composeHdCell = async (cell: Buffer, description?: Buffer | null): Promise<Buffer> => {
   const bled = await bledCell(cell)
-  return toWebp(sharp(bled, RAW_CELL).extend({ bottom: HD_CELL.height - ATLAS.cellH, extendWith: 'copy' }))
+  const layers: OverlayOptions[] = [{ input: bled, raw: RAW_CELL.raw, left: 0, top: 0 }]
+  if (description) {
+    const desc = await sharp(description)
+      .flatten({ background: EMPTY })
+      .toColourspace('srgb')
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true })
+    layers.push({
+      input: desc.data,
+      raw: { width: desc.info.width, height: desc.info.height, channels: desc.info.channels },
+      left: HD_DESCRIPTION.x,
+      top: HD_DESCRIPTION.y,
+    })
+  }
+  const ground = sharp({ create: { width: HD_CELL.width, height: HD_CELL.height, channels: 3, background: EMPTY } })
+  return toWebp(ground.composite(layers))
 }

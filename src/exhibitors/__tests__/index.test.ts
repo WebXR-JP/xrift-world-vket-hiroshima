@@ -11,8 +11,12 @@ describe('取り込んだ出展者のデータ', () => {
     expect(new Set(EXHIBITORS.map((e) => e.id)).size).toBe(EXHIBITORS.length)
   })
 
-  it('公開する 5 項目のほかは入っていない（担当者名・Discord ID を公開リポジトリに入れない）', () => {
-    for (const e of EXHIBITORS) expect(Object.keys(e).sort()).toEqual(['description', 'id', 'name', 'shortUrl', 'url'])
+  it('公開する項目だけが入っている（担当者名・Discord ID を公開リポジトリに入れない）', () => {
+    const allowed = new Set(['id', 'name', 'description', 'url', 'shortUrl', 'videoUrl', 'modelUrl', 'modelPlacement'])
+    for (const e of EXHIBITORS) {
+      for (const key of Object.keys(e)) expect(allowed.has(key)).toBe(true)
+      for (const key of ['id', 'name', 'description', 'url', 'shortUrl'] as const) expect(typeof e[key]).toBe('string')
+    }
   })
 
   it('出展者の上限とブースの数が同じ', () => {
