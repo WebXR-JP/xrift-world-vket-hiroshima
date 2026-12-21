@@ -4,12 +4,24 @@ import { type Exhibitor, MODEL_PLACEMENTS } from '../../src/exhibitors/index.ts'
 /** 必ず入れる公開項目。ワールドは公開リポジトリなので、これと任意項目以外が混ざっていたら取り込まない */
 const PUBLIC_KEYS = ['id', 'name', 'description', 'url', 'shortUrl'] as const satisfies readonly (keyof Exhibitor)[]
 /** 入っていてもよい任意の公開項目（動画・3D オブジェクト） */
-const OPTIONAL_KEYS = ['videoUrl', 'models'] as const satisfies readonly (keyof Exhibitor)[]
+const OPTIONAL_KEYS = [
+  'videoUrl',
+  'youtubeUrl',
+  'standingUrl',
+  'standingScale',
+  'standingOffsetX',
+  'models',
+] as const satisfies readonly (keyof Exhibitor)[]
 /** 3D オブジェクト 1 つ分の項目。これ以外のキーは取り込まない */
 const MODEL_KEYS = ['modelUrl', 'modelPlacement', 'modelScale'] as const
 const MODEL_MAX = 3
 const MODEL_SCALE_MIN = 0.3
 const MODEL_SCALE_MAX = 1.5
+const STANDING_SCALE_MIN = 0.5
+const STANDING_SCALE_MAX = 1.5
+const STANDING_OFFSET_MIN = -0.5
+const STANDING_OFFSET_MAX = 0.5
+const YOUTUBE_URL = /^https:\/\/(?:(?:www|m)\.)?(?:youtube\.com|youtu\.be)\//
 
 /** 現地の QR に入れる転送 URL の上限。これより長いと QR の点が細かくなり、スクリーン越しに読みにくくなる */
 export const SHORT_URL_MAX = 80
@@ -70,6 +82,34 @@ const checkOne = (item: unknown, at: string): string[] => {
     if (typeof v !== 'string') errors.push(`${at}: videoUrl が文字列ではありません`)
     else if (!v.startsWith('https://')) errors.push(`${at}: videoUrl が https:// で始まっていません`)
   }
+  if ('youtubeUrl' in item) {
+    const v = item.youtubeUrl
+    if (typeof v !== 'string') errors.push(`${at}: youtubeUrl が文字列ではありません`)
+    else if (!YOUTUBE_URL.test(v)) errors.push(`${at}: youtubeUrl が YouTube の https の URL ではありません`)
+  }
+  if ('standingUrl' in item) {
+    const v = item.standingUrl
+    if (typeof v !== 'string') errors.push(`${at}: standingUrl が文字列ではありません`)
+    else if (!v.startsWith('https://')) errors.push(`${at}: standingUrl が https:// で始まっていません`)
+  }
+  if ('standingScale' in item) {
+    const v = item.standingScale
+    if (typeof v !== 'number' || !Number.isFinite(v) || v < STANDING_SCALE_MIN || v > STANDING_SCALE_MAX) {
+      errors.push(`${at}: standingScale が ${STANDING_SCALE_MIN}〜${STANDING_SCALE_MAX} の数値ではありません`)
+    }
+  }
+  if ('standingOffsetX' in item) {
+    const v = item.standingOffsetX
+    if (typeof v !== 'number' || !Number.isFinite(v) || v < STANDING_OFFSET_MIN || v > STANDING_OFFSET_MAX) {
+      errors.push(`${at}: standingOffsetX が ${STANDING_OFFSET_MIN}〜${STANDING_OFFSET_MAX} の数値ではありません`)
+    }
+  }
+  if (
+    ('standingScale' in item || 'standingOffsetX' in item) &&
+    !('standingUrl' in item)
+  ) {
+    errors.push(`${at}: standingUrl が無いのに立ち絵の調整値が入っています`)
+  }
   if ('models' in item) {
     const models = item.models
     if (!Array.isArray(models)) {
@@ -96,23 +136,41 @@ export const checkExhibitors = (data: unknown): { exhibitors: Exhibitor[]; error
   if (new Set(ids).size !== ids.length) errors.push('exhibitors.json: id が重なっています')
   if (errors.length > 0) return { exhibitors: [], errors }
   return {
-    exhibitors: (data as Exhibitor[]).map(({ id, name, description, url, shortUrl, videoUrl, models }) => ({
-      id,
-      name,
-      description,
-      url,
-      shortUrl,
-      ...(videoUrl !== undefined ? { videoUrl } : {}),
-      ...(models !== undefined
-        ? {
-            models: models.map(({ modelUrl, modelPlacement, modelScale }) => ({
-              modelUrl,
-              modelPlacement,
-              ...(modelScale !== undefined ? { modelScale } : {}),
-            })),
-          }
-        : {}),
-    })),
+    exhibitors: (data as Exhibitor[]).map(
+      ({
+        id,
+        name,
+        description,
+        url,
+        shortUrl,
+        videoUrl,
+        youtubeUrl,
+        standingUrl,
+        standingScale,
+        standingOffsetX,
+        models,
+      }) => ({
+        id,
+        name,
+        description,
+        url,
+        shortUrl,
+        ...(videoUrl !== undefined ? { videoUrl } : {}),
+        ...(youtubeUrl !== undefined ? { youtubeUrl } : {}),
+        ...(standingUrl !== undefined ? { standingUrl } : {}),
+        ...(standingScale !== undefined ? { standingScale } : {}),
+        ...(standingOffsetX !== undefined ? { standingOffsetX } : {}),
+        ...(models !== undefined
+          ? {
+              models: models.map(({ modelUrl, modelPlacement, modelScale }) => ({
+                modelUrl,
+                modelPlacement,
+                ...(modelScale !== undefined ? { modelScale } : {}),
+              })),
+            }
+          : {}),
+      }),
+    ),
     errors: [],
   }
 }

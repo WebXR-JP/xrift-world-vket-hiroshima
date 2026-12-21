@@ -8,6 +8,7 @@ import { buildClothGeometry } from './cloth'
 import { BoothInstances } from './components/BoothInstances'
 import { BoothLinks } from './components/BoothLinks'
 import { BoothModels } from './components/BoothModels'
+import { BoothStandings } from './components/BoothStandings'
 import { BoothVideos } from './components/BoothVideos'
 import { HdBooths } from './components/HdBooths'
 import { QrStand } from './components/QrStand'
@@ -66,6 +67,7 @@ export const Booths = () => {
       <HdBooths placements={PLACEMENTS} dresses={dresses} booths={hd} />
       <BoothVideos placements={PLACEMENTS} dresses={dresses} near={near} group={groupRef} />
       <BoothModels placements={PLACEMENTS} dresses={dresses} near={near} />
+      <BoothStandings placements={PLACEMENTS} dresses={dresses} near={near} />
       <BoothLinks placements={PLACEMENTS} />
       <QrStand material={lit} />
     </group>

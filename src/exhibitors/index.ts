@@ -20,8 +20,16 @@ export type Exhibitor = {
   url: string
   /** 広場のブースの QR に入れる、入稿システムの短い転送 URL（長い URL でも QR を細かくしないため） */
   shortUrl: string
-  /** 紹介動画がある出展者だけ */
+  /** 紹介動画（旧 MP4）がある出展者だけ */
   videoUrl?: string
+  /** 紹介動画（YouTube）がある出展者だけ */
+  youtubeUrl?: string
+  /** 透過の立ち絵画像がある出展者だけ */
+  standingUrl?: string
+  /** 立ち絵の大きさ（50〜150%。無ければ 100%） */
+  standingScale?: number
+  /** 立ち絵の横のずらし（-0.5〜+0.5m。無ければ 0） */
+  standingOffsetX?: number
   /** 3D オブジェクトがある出展者だけ（最大 3 つ・置き場所は重複しない） */
   models?: readonly ExhibitorModel[]
 }

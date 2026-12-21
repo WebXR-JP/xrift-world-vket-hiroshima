@@ -30,6 +30,45 @@ export const boothExhibitors = (
 
 export type BoothVideo = BoothExhibitor & { videoUrl: string }
 
+/** 近いブース＋広場のブースで、YouTube の紹介動画がある出展者のもの */
+export type BoothYouTube = BoothExhibitor & { youtubeUrl: string }
+
+export const boothYouTubeTargets = (
+  placements: readonly BoothPlacement[],
+  dresses: readonly BoothDress[],
+  near: readonly number[],
+  exhibitors: readonly Exhibitor[] = EXHIBITORS,
+): BoothYouTube[] =>
+  boothExhibitors(placements, dresses, near, exhibitors).flatMap((target) =>
+    target.exhibitor.youtubeUrl ? [{ ...target, youtubeUrl: target.exhibitor.youtubeUrl }] : [],
+  )
+
+export type BoothStanding = BoothExhibitor & {
+  standingUrl: string
+  standingScale: number
+  standingOffsetX: number
+}
+
+/** 近いブース＋広場のブースで、立ち絵画像がある出展者のもの */
+export const boothStandingTargets = (
+  placements: readonly BoothPlacement[],
+  dresses: readonly BoothDress[],
+  near: readonly number[],
+  exhibitors: readonly Exhibitor[] = EXHIBITORS,
+): BoothStanding[] =>
+  boothExhibitors(placements, dresses, near, exhibitors).flatMap((target) =>
+    target.exhibitor.standingUrl
+      ? [
+          {
+            ...target,
+            standingUrl: target.exhibitor.standingUrl,
+            standingScale: target.exhibitor.standingScale ?? 1,
+            standingOffsetX: target.exhibitor.standingOffsetX ?? 0,
+          },
+        ]
+      : [],
+  )
+
 /** 近いブース＋広場のブースで、紹介動画がある出展者のもの */
 export const boothVideoTargets = (
   placements: readonly BoothPlacement[],

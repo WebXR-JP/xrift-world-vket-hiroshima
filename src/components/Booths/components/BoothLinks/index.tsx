@@ -4,14 +4,19 @@ import { BoxGeometry, MeshBasicMaterial } from 'three'
 import { useShowcase } from '../../../Showcase'
 import { BOOTH, DESCRIPTION_BOARD } from '../../constants'
 import type { BoothPlacement } from '../../layout'
+import { screenPlacement } from '../../screen'
 import {
   BOOTH_LINK_ID_PREFIX,
   BOOTH_PANEL_LINK_ID_PREFIX,
+  BOOTH_VIDEO_LINK_ID_PREFIX,
   type LinkTarget,
   boothLinkIndex,
   boothLinkTarget,
+  boothVideoLinkIndex,
+  boothYouTubeTarget,
   linkConfirmOptions,
   linkInteractionText,
+  youtubeConfirmOptions,
 } from '../../link'
 import { clothFrame, tableArea, tableTopY } from '../../table'
 
@@ -47,6 +52,8 @@ export const BoothLinks = ({ placements }: Props) => {
     () => new BoxGeometry(DESCRIPTION_BOARD.width, DESCRIPTION_BOARD.height, 0.04),
     [],
   )
+  const screen = useMemo(screenPlacement, [])
+  const videoGeometry = useMemo(() => new BoxGeometry(screen.width, screen.height, 0.04), [screen])
   const material = useMemo(() => new MeshBasicMaterial(), [])
 
   const targets = useMemo(() => {
@@ -54,9 +61,22 @@ export const BoothLinks = ({ placements }: Props) => {
     return placements.map((p) => boothLinkTarget(p.tier < 0 ? shownBooth : exhibit++))
   }, [placements, shownBooth])
 
+  const videoTargets = useMemo(() => {
+    let exhibit = 0
+    return placements.map((p) => boothYouTubeTarget(p.tier < 0 ? shownBooth : exhibit++))
+  }, [placements, shownBooth])
+
   const open = useCallback(
     async (target: LinkTarget) => {
       const ok = await requestConfirm(linkConfirmOptions(target.name, target.url))
+      if (ok) window.open(target.url, '_blank', 'noopener,noreferrer')
+    },
+    [requestConfirm],
+  )
+
+  const openVideo = useCallback(
+    async (target: LinkTarget) => {
+      const ok = await requestConfirm(youtubeConfirmOptions(target.name, target.url))
       if (ok) window.open(target.url, '_blank', 'noopener,noreferrer')
     },
     [requestConfirm],
@@ -71,42 +91,72 @@ export const BoothLinks = ({ placements }: Props) => {
     [targets, open],
   )
 
+  const handleVideoInteract = useCallback(
+    (id: string) => {
+      const index = boothVideoLinkIndex(id)
+      const target = index === null ? undefined : videoTargets[index]
+      if (target) void openVideo(target)
+    },
+    [videoTargets, openVideo],
+  )
+
   useEffect(
     () => () => {
       geometry.dispose()
       panelGeometry.dispose()
+      videoGeometry.dispose()
       material.dispose()
     },
-    [geometry, panelGeometry, material],
+    [geometry, panelGeometry, videoGeometry, material],
   )
 
   return (
     <>
       {placements.map((p, i) => {
         const target = targets[i]
-        if (!target) return null
+        const videoTarget = videoTargets[i]
+        if (!target && !videoTarget) return null
         return (
           <group key={i} position={p.position} rotation={[0, p.rotationY, 0]}>
-            <Interactable
-              id={`${BOOTH_LINK_ID_PREFIX}${i}`}
-              onInteract={handleInteract}
-              interactionText={linkInteractionText(target.host)}
-            >
-              <mesh geometry={geometry} material={material} position={box.center} visible={false} />
-            </Interactable>
-            <Interactable
-              id={`${BOOTH_PANEL_LINK_ID_PREFIX}${i}`}
-              onInteract={handleInteract}
-              interactionText={linkInteractionText(target.host)}
-            >
-              <mesh
-                geometry={panelGeometry}
-                material={material}
-                position={[DESCRIPTION_BOARD.x, DESCRIPTION_BOARD.centerY, DESCRIPTION_BOARD.z]}
-                rotation={[0, DESCRIPTION_BOARD.rotationY, 0]}
-                visible={false}
-              />
-            </Interactable>
+            {target && (
+              <Interactable
+                id={`${BOOTH_LINK_ID_PREFIX}${i}`}
+                onInteract={handleInteract}
+                interactionText={linkInteractionText(target.host)}
+              >
+                <mesh geometry={geometry} material={material} position={box.center} visible={false} />
+              </Interactable>
+            )}
+            {target && (
+              <Interactable
+                id={`${BOOTH_PANEL_LINK_ID_PREFIX}${i}`}
+                onInteract={handleInteract}
+                interactionText={linkInteractionText(target.host)}
+              >
+                <mesh
+                  geometry={panelGeometry}
+                  material={material}
+                  position={[DESCRIPTION_BOARD.x, DESCRIPTION_BOARD.centerY, DESCRIPTION_BOARD.z]}
+                  rotation={[0, DESCRIPTION_BOARD.rotationY, 0]}
+                  visible={false}
+                />
+              </Interactable>
+            )}
+            {videoTarget && (
+              <Interactable
+                id={`${BOOTH_VIDEO_LINK_ID_PREFIX}${i}`}
+                onInteract={handleVideoInteract}
+                interactionText={`YouTubeを見る（${videoTarget.host}）`}
+              >
+                <mesh
+                  geometry={videoGeometry}
+                  material={material}
+                  position={screen.position}
+                  rotation={[0, screen.rotationY, 0]}
+                  visible={false}
+                />
+              </Interactable>
+            )}
           </group>
         )
       })}

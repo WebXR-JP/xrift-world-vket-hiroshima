@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest'
 import type { Exhibitor } from '../../../exhibitors'
 import type { BoothDress } from '../dressing'
 import { type BoothPlacement, EXHIBIT_BOOTHS } from '../layout'
-import { boothExhibitors, boothModelTargets, boothVideoTargets } from '../media'
+import {
+  boothExhibitors,
+  boothModelTargets,
+  boothStandingTargets,
+  boothVideoTargets,
+  boothYouTubeTargets,
+} from '../media'
 
 const placement = (x: number): BoothPlacement => ({ position: [x, 0, 0], rotationY: 0, tier: 0, slot: 0 })
 
@@ -67,6 +73,51 @@ describe('紹介動画・3D オブジェクトを出すブースの選び方', (
 
   it('3D オブジェクトが無い出展者・ブランクブースは対象にしない', () => {
     expect(boothModelTargets(placements, dresses, [0, 1], exhibitors)).toEqual([])
+  })
+
+  it('YouTube の紹介動画と立ち絵画像がある出展者だけを選ぶ', () => {
+    const extras = [
+      exhibitor('yt', {
+        youtubeUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        standingUrl: 'https://entry.example.com/standings/a.png',
+        standingScale: 1.2,
+        standingOffsetX: 0.1,
+      }),
+      exhibitor('plain'),
+      exhibitor('yt2', { youtubeUrl: 'https://www.youtube.com/watch?v=aaaaaaaaaaa' }),
+      exhibitor('standing', { standingUrl: 'https://entry.example.com/standings/b.png' }),
+    ]
+    // 段の 2 は 2 番、0・3 は 0 番の出展者（どちらも YouTube あり）。立ち絵は 0 番だけ
+    expect(boothYouTubeTargets(placements, dresses, [0, 1, 2, 3], extras).map((t) => [t.index, t.youtubeUrl])).toEqual([
+      [0, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'],
+      [2, 'https://www.youtube.com/watch?v=aaaaaaaaaaa'],
+      [3, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'],
+    ])
+    expect(boothStandingTargets(placements, dresses, [0, 1, 2, 3], extras)).toEqual([
+      {
+        index: 0,
+        exhibitor: extras[0],
+        placement: placements[0],
+        standingUrl: 'https://entry.example.com/standings/a.png',
+        standingScale: 1.2,
+        standingOffsetX: 0.1,
+      },
+      {
+        index: 3,
+        exhibitor: extras[0],
+        placement: placements[3],
+        standingUrl: 'https://entry.example.com/standings/a.png',
+        standingScale: 1.2,
+        standingOffsetX: 0.1,
+      },
+    ])
+    const defaults = boothStandingTargets(
+      placements,
+      [{ cell: 1, blank: false }],
+      [0],
+      [exhibitor('plain'), exhibitor('standing', { standingUrl: 'https://entry.example.com/standings/b.png' })],
+    )
+    expect(defaults[0]).toMatchObject({ index: 0, standingScale: 1, standingOffsetX: 0 })
   })
 
   it('実データの並びでも、広場のブースは段のブースの番号の次', () => {

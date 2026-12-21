@@ -3,11 +3,14 @@ import { EXHIBITORS } from '../../../exhibitors'
 import {
   BOOTH_LINK_ID_PREFIX,
   BOOTH_PANEL_LINK_ID_PREFIX,
+  BOOTH_VIDEO_LINK_ID_PREFIX,
   boothLinkIndex,
   boothLinkTarget,
+  boothVideoLinkIndex,
   linkConfirmOptions,
   linkHost,
   linkInteractionText,
+  youtubeConfirmOptions,
 } from '../link'
 
 describe('linkHost', () => {
@@ -55,5 +58,24 @@ describe('boothLinkIndex', () => {
     expect(boothLinkIndex('vket-booth-link-x')).toBeNull()
     expect(boothLinkIndex('vket-booth-panel-link-1x')).toBeNull()
     expect(boothLinkIndex('vket-other-1')).toBeNull()
+  })
+})
+
+describe('boothVideoLinkIndex と YouTube の確認', () => {
+  it('動画の画面の ID から番号を読み、ほかの ID は null', () => {
+    expect(boothVideoLinkIndex(`${BOOTH_VIDEO_LINK_ID_PREFIX}3`)).toBe(3)
+    expect(boothVideoLinkIndex(`${BOOTH_VIDEO_LINK_ID_PREFIX}12`)).toBe(12)
+    expect(boothVideoLinkIndex(`${BOOTH_VIDEO_LINK_ID_PREFIX}`)).toBeNull()
+    expect(boothVideoLinkIndex(`${BOOTH_VIDEO_LINK_ID_PREFIX}x`)).toBeNull()
+    expect(boothVideoLinkIndex(`${BOOTH_PANEL_LINK_ID_PREFIX}1`)).toBeNull()
+  })
+
+  it('確認ダイアログは YouTube を開く文言で、URL を全部見せる', () => {
+    expect(youtubeConfirmOptions('カフェ', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toEqual({
+      title: '「カフェ」の紹介動画を開きます',
+      message: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      confirmLabel: 'YouTubeで開く',
+      cancelLabel: 'やめる',
+    })
   })
 })

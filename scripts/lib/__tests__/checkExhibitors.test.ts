@@ -27,6 +27,19 @@ describe('exhibitors.json の検査', () => {
     expect(checkExhibitors([withOne])).toEqual({ exhibitors: [withOne], errors: [] })
   })
 
+  it('YouTube・立ち絵の任意項目を通し、無い項目は付けない', () => {
+    const item = {
+      ...base,
+      youtubeUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      standingUrl: 'https://entry.example.com/standings/ex-0.png',
+      standingScale: 1.2,
+      standingOffsetX: -0.25,
+    }
+    expect(checkExhibitors([item])).toEqual({ exhibitors: [item], errors: [] })
+    const onlyStanding = { ...base, standingUrl: 'https://entry.example.com/standings/ex-0.png' }
+    expect(checkExhibitors([onlyStanding])).toEqual({ exhibitors: [onlyStanding], errors: [] })
+  })
+
   it('3D オブジェクトは 0〜3 個・置き場所は重複なしで通し、modelScale は無くてもよい', () => {
     for (const count of [0, 1, 2, 3]) {
       const placements = ['tableLeft', 'tableCenter', 'tableRight', 'sideLeft', 'sideRight'].slice(0, count)
@@ -66,6 +79,16 @@ describe('exhibitors.json の検査', () => {
     [{ modelPlacement: 'tableCenter' }, '公開しない項目'],
     [{ videoUrl: 'http://example.com/v.mp4' }, 'videoUrl が https://'],
     [{ videoUrl: 1 }, 'videoUrl が文字列'],
+    [{ youtubeUrl: 'http://www.youtube.com/watch?v=dQw4w9WgXcQ' }, 'youtubeUrl が YouTube'],
+    [{ youtubeUrl: 'https://example.com/watch?v=dQw4w9WgXcQ' }, 'youtubeUrl が YouTube'],
+    [{ youtubeUrl: 1 }, 'youtubeUrl が文字列'],
+    [{ standingUrl: 'http://example.com/s.png' }, 'standingUrl が https://'],
+    [{ standingUrl: 1 }, 'standingUrl が文字列'],
+    [{ standingUrl: 'https://example.com/s.png', standingScale: 0.4 }, 'standingScale'],
+    [{ standingUrl: 'https://example.com/s.png', standingScale: 1.6 }, 'standingScale'],
+    [{ standingUrl: 'https://example.com/s.png', standingOffsetX: -0.6 }, 'standingOffsetX'],
+    [{ standingUrl: 'https://example.com/s.png', standingOffsetX: 0.6 }, 'standingOffsetX'],
+    [{ standingScale: 1 }, 'standingUrl が無いのに'],
   ])('任意項目が不正（%o）なら止める', (patch, message) => {
     const { exhibitors, errors } = checkExhibitors([{ ...base, ...patch }])
     expect(exhibitors).toEqual([])
