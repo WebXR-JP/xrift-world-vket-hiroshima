@@ -82,5 +82,19 @@
     "description": "星空を眺めるためのワールドです。実際の星の位置をもとにした空を、季節ごとに切り替えられます。寝転がれる芝生と、あたたかい飲み物を用意しました。流れ星の多い夜には、解説つきの観望会も開いています。望遠鏡は三台、順番にのぞけます。肌寒い夜のために、ひざ掛けもどうぞ。",
     "url": "https://example.com/hoshizora-terrace",
     "shortUrl": "https://xrift-vket-hiroshima-entry.pages.dev/go/2463093d"
+  },
+  {
+    "id": "66dd6d3c-b27d-44df-9717-f98d9ec014a4",
+    "name": "ひろしまアヒル工房（テスト）",
+    "description": "3Dオブジェクトの入稿テストです。机の上（中央）にアヒルを1つ置いています。",
+    "url": "https://example.com/duck",
+    "shortUrl": "https://xrift-vket-hiroshima-entry.pages.dev/go/66dd6d3c",
+    "models": [
+      {
+        "modelUrl": "https://xrift-vket-hiroshima-entry.pages.dev/models/66dd6d3c-b27d-44df-9717-f98d9ec014a4/tableCenter.glb",
+        "modelPlacement": "tableCenter",
+        "modelScale": 1
+      }
+    ]
   }
 ]

@@ -26,7 +26,8 @@ export type Exhibitor = {
   models?: readonly ExhibitorModel[]
 }
 
-export const EXHIBITORS: readonly Exhibitor[] = exhibitors
+/** exhibitors.json は取り込みのコマンドが検査して書く。JSON の文字列はリテラル型にならないので Exhibitor として読む */
+export const EXHIBITORS = exhibitors as unknown as readonly Exhibitor[]
 
 /** ブランクブースに照準を合わせたときの文字。入稿システムの blankBooth.heading と同じにする */
 export const BLANK_BOOTH_LABEL = '出展者募集中'
