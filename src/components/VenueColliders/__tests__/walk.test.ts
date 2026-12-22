@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { BOOTH_COUNTS, SIDE_PATH, SPAWN, VENUE, polar } from '../../../constants'
-import { computeBoothColliderBoxes } from '../../Booths/colliders'
+import { buildBoothFloorTrimesh, computeBoothColliderBoxes } from '../../Booths/colliders'
 import { CAMERA_BOOTH, computeBoothLayout } from '../../Booths/layout'
 import { qrStandColliderBox } from '../../Booths/qrStand'
 import { sidePathPoint, tierLanding } from '../../Venue/sidePath'
@@ -25,10 +25,13 @@ const setup = () => {
   const fixed = world.createRigidBody(RAPIER.RigidBodyDesc.fixed())
   const { vertices, indices } = buildVenueTrimesh()
   world.createCollider(RAPIER.ColliderDesc.trimesh(vertices, indices).setFriction(0), fixed)
+  const placements = [...computeBoothLayout(BOOTH_COUNTS), CAMERA_BOOTH]
+  const floors = buildBoothFloorTrimesh(placements)
+  world.createCollider(RAPIER.ColliderDesc.trimesh(floors.vertices, floors.indices).setFriction(0), fixed)
   const boxes = [
     ...computeFenceBoxes(),
     PIER_DECK_BOX,
-    ...[...computeBoothLayout(BOOTH_COUNTS), CAMERA_BOOTH].flatMap(computeBoothColliderBoxes),
+    ...placements.flatMap(computeBoothColliderBoxes),
     qrStandColliderBox(),
   ]
   for (const b of boxes) {
@@ -163,6 +166,17 @@ describe('歩いて回れる（物理のシミュレーション）', () => {
     expect(Math.abs(behind[0])).toBeLessThan(0.4)
     // 中央の壁はすり抜けない
     expect(walkTo(0, z - 5)[2]).toBeGreaterThan(wallZ)
+  })
+
+
+  it('ブースの床に乗れる（広場の床から 12cm 上がって止まる）', () => {
+    // 広場のブース（カメラゾーン）の正面、机より手前の床
+    const z = CAMERA_BOOTH.position[2] + 0.9
+    spawnAt(1, 0, 2.5)
+    const p = walkTo(1, z)
+    expect(p[1]).toBeCloseTo(0.12, 2)
+    // 目標の手前 0.25m 以内で止まる（床の上に乗っている）
+    expect(p[2]).toBeLessThan(z + 0.26)
   })
 
   it('段の前の手すりで止まる（段から飛び降りない）', () => {
